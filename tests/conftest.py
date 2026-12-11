@@ -24,11 +24,18 @@ from pe_analyst.db.session import get_db_session, get_session_factory  # noqa: E
 # Every table except ``vector_chunks``, whose pgvector column type SQLite cannot create.
 _SQLITE_TABLES = (
     "users",
+    "organizations",
+    "organization_members",
+    "activity_events",
     "audit_log",
     "deal_rooms",
     "deal_room_members",
     "documents",
     "deal_analyses",
+    "jobs",
+    "financial_facts",
+    "fact_reviews",
+    "discrepancies",
 )
 
 

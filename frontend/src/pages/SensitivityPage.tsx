@@ -84,7 +84,7 @@ export function SensitivityPage() {
   return (
     <Layout>
       <div className="max-w-4xl pb-16">
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Sensitivity Explorer</h1>
+        <h1 className="page-title">Sensitivity Explorer</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Standalone IRR/MOIC grid across exit multiple and EBITDA multiplier, independent of a full deal analysis
           run.
@@ -97,7 +97,7 @@ export function SensitivityPage() {
               value={lboAssumptionsText}
               onChange={(e) => setLboAssumptionsText(e.target.value)}
               rows={6}
-              className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+              className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
           </div>
           <div>
@@ -106,7 +106,7 @@ export function SensitivityPage() {
               value={operatingProjectionText}
               onChange={(e) => setOperatingProjectionText(e.target.value)}
               rows={10}
-              className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+              className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -116,7 +116,7 @@ export function SensitivityPage() {
                 type="text"
                 value={exitMultiplesText}
                 onChange={(e) => setExitMultiplesText(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+                className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">Comma-separated, e.g. 6, 7, 8, 9, 10</p>
             </div>
@@ -126,7 +126,7 @@ export function SensitivityPage() {
                 type="text"
                 value={ebitdaMultipliersText}
                 onChange={(e) => setEbitdaMultipliersText(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+                className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">Comma-separated multipliers applied to base EBITDA, e.g. 0.9, 1.0, 1.1</p>
             </div>
@@ -137,7 +137,7 @@ export function SensitivityPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-md bg-[var(--series-1)] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="btn btn-primary"
           >
             {submitting ? "Computing..." : "Compute grid"}
           </button>

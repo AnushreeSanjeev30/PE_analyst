@@ -20,7 +20,8 @@ def _blank_pdf_bytes() -> bytes:
 def _client(test_settings: Settings) -> TestClient:
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_current_user] = lambda: UserPublic(
-        id="test-user", email="analyst@example.com", role="analyst"
+        id="test-user", email="analyst@example.com", role="analyst",
+        organization_id="org-test", organization_role="member"
     )
     return TestClient(app)
 

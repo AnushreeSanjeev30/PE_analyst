@@ -94,7 +94,8 @@ def client(test_settings: Settings) -> Iterator[TestClient]:
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_narrator] = lambda: None
     app.dependency_overrides[get_current_user] = lambda: UserPublic(
-        id="e2e-user", email="analyst@example.com", role="analyst"
+        id="e2e-user", email="analyst@example.com", role="analyst",
+        organization_id="org-test", organization_role="member"
     )
     try:
         yield TestClient(app)

@@ -6,10 +6,10 @@ than raised, so a non-2xx status here means a malformed request, not an unfavora
 
 Two ways to run an analysis, both saved to ``deal_analyses`` under the caller:
 
-* ``POST /deals/analyses`` returns immediately with an id and runs in the background. Poll
-  ``GET /deals/analyses/{id}`` until ``status`` is ``completed`` or ``failed``. This is what the
-  frontend uses: a narrated run makes a dozen LLM calls and can outlast a proxy's request
-  timeout.
+* ``POST /deals/analyses`` returns immediately with an id and queues a ``deal_analysis`` job
+  (see ``pe_analyst.jobs``). Poll ``GET /deals/analyses/{id}`` until ``status`` is
+  ``completed`` or ``failed``. This is what the frontend uses: a narrated run makes a dozen LLM
+  calls and can outlast a proxy's request timeout.
 * ``POST /deals/analyze`` blocks and returns the finished report -- convenient for scripts.
 
 Around those: ``POST /deals/suggest-inputs`` proposes financials and valuation assumptions from
@@ -41,6 +41,7 @@ from pe_analyst.auth.dependencies import get_current_user
 from pe_analyst.auth.models import UserPublic
 from pe_analyst.core.config import Settings, get_settings
 from pe_analyst.core.logging import get_logger
+from pe_analyst.db.models import DealAnalysisModel
 from pe_analyst.db.session import SessionFactory, get_db_session, get_session_factory
 from pe_analyst.deal_rooms.repository import DealRoomRepository
 from pe_analyst.document_intelligence.agent_inputs import (
@@ -52,7 +53,10 @@ from pe_analyst.document_intelligence.agent_inputs import (
 from pe_analyst.document_intelligence.repository import load_visible_report
 from pe_analyst.document_intelligence.schemas import DocumentIntelligenceReport
 from pe_analyst.engines.financial.models import FinancialStatement
+from pe_analyst.jobs.queue import JobQueue
+from pe_analyst.jobs.runner import JobKind, register, run_job_now
 from pe_analyst.market_data import MarketDataProviderError, build_market_data_provider
+from pe_analyst.tenancy.repository import OrganizationRepository
 
 from .assumptions import SuggestedInputs, build_valuation_inputs, suggest_inputs
 from .comparison import AnalysisComparison, compare_analyses
@@ -65,6 +69,8 @@ from .export import (
 from .repository import (
     STATUS_COMPLETED,
     STATUS_FAILED,
+    STATUS_PENDING,
+    STATUS_RUNNING,
     DealAnalysisRepository,
 )
 from .schemas import (
@@ -272,6 +278,84 @@ def run_and_store(
             )
 
 
+def _owner_identity(session: Session, analysis: DealAnalysisModel) -> UserPublic | None:
+    """The analyst who started a run, acting in the run's organization with their *current*
+    role there, so a queued run never sees more than its owner could now. None when they
+    have left the organization."""
+
+    from pe_analyst.auth.repository import UserRepository
+
+    user = UserRepository(session).get_by_id(analysis.owner_id)
+    role = OrganizationRepository(session).role_of(analysis.organization_id, analysis.owner_id)
+    if user is None or role is None:
+        return None
+    return UserPublic(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        organization_id=analysis.organization_id,
+        organization_role=role,
+    )
+
+
+def _run_analysis_job(
+    payload: dict[str, Any], session_factory: SessionFactory, settings: Settings
+) -> None:
+    """The ``deal_analysis`` job: rebuild the inputs from the saved request and run it.
+
+    Anything wrong with the request itself (a document deleted since, the owner gone) is
+    recorded as a failed analysis, not raised: retrying would not fix it.
+    """
+
+    analysis_id = str(payload["analysis_id"])
+    with session_factory() as session:
+        analysis = session.get(DealAnalysisModel, analysis_id)
+        if analysis is None or analysis.status not in (STATUS_PENDING, STATUS_RUNNING):
+            return  # deleted, or already finished by an earlier attempt
+        repository = DealAnalysisRepository(session)
+        owner = _owner_identity(session, analysis)
+        if owner is None:
+            repository.finish(
+                analysis_id, status=STATUS_FAILED, report=None, recommendation=None,
+                error="The analyst who started this run is no longer in the organization.",
+            )
+            return
+        try:
+            request = DealAnalysisRequest.model_validate(analysis.request)
+            inputs = build_inputs(request, settings, session, owner)
+        except HTTPException as error:
+            repository.finish(
+                analysis_id, status=STATUS_FAILED, report=None, recommendation=None,
+                error=f"The saved request can no longer run: {error.detail}",
+            )
+            return
+    run_and_store(analysis_id, inputs, build_narrator(settings), session_factory)
+
+
+def _give_up_on_analysis(
+    payload: dict[str, Any], error: str, session_factory: SessionFactory
+) -> None:
+    with session_factory() as session:
+        analysis = session.get(DealAnalysisModel, str(payload["analysis_id"]))
+        if analysis is not None and analysis.status in (STATUS_PENDING, STATUS_RUNNING):
+            DealAnalysisRepository(session).finish(
+                analysis.id, status=STATUS_FAILED, report=None, recommendation=None,
+                error=f"The run could not be completed: {error}. Run it again.",
+            )
+
+
+ANALYSIS_JOB = register(
+    JobKind(
+        name="deal_analysis",
+        run=_run_analysis_job,
+        on_give_up=_give_up_on_analysis,
+        # Engine errors are recorded, not raised, so a retry only covers a lost worker or
+        # database connection; one retry is enough.
+        max_attempts=2,
+    )
+)
+
+
 @router.post(
     "/analyses",
     response_model=DealAnalysisSummary,
@@ -282,20 +366,31 @@ def start_analysis(
     request: DealAnalysisRequest,
     background_tasks: BackgroundTasks,
     settings: Settings = Depends(get_settings),  # noqa: B008
-    narrator: Narrator | None = Depends(get_narrator),  # noqa: B008
     session: Session = Depends(get_db_session),  # noqa: B008
     session_factory: SessionFactory = Depends(get_session_factory),  # noqa: B008
     current_user: UserPublic = Depends(get_current_user),  # noqa: B008
 ) -> DealAnalysisSummary:
-    inputs = build_inputs(request, settings, session, current_user)
+    # Validated now so the caller gets a 4xx for anything unusable; the job rebuilds the
+    # inputs from the saved request when it runs.
+    build_inputs(request, settings, session, current_user)
     analysis = DealAnalysisRepository(session).create(
-        owner_id=current_user.id,
+        owner=current_user,
         company_name=request.company_name,
         document_id=_first_document_id(request),
         request=request.model_dump(mode="json"),
         deal_room_id=request.deal_room_id,
+        commit=False,
     )
-    background_tasks.add_task(run_and_store, analysis.id, inputs, narrator, session_factory)
+    job = JobQueue(session).enqueue(
+        ANALYSIS_JOB.name,
+        {"analysis_id": analysis.id},
+        organization_id=current_user.require_organization(),
+        max_attempts=ANALYSIS_JOB.max_attempts,
+    )
+    session.commit()
+    session.refresh(analysis)
+    if settings.job_runner == "inline":
+        background_tasks.add_task(run_job_now, job.id, session_factory, settings)
     return DealAnalysisSummary.model_validate(analysis)
 
 
@@ -464,7 +559,7 @@ def analyze_deal(
     report.run_id = UUID(analysis_id)
     repository = DealAnalysisRepository(session)
     repository.create(
-        owner_id=current_user.id,
+        owner=current_user,
         company_name=request.company_name,
         document_id=_first_document_id(request),
         request=request.model_dump(mode="json"),

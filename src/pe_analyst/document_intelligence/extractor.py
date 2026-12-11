@@ -19,6 +19,12 @@ class PDFExtractionError(RuntimeError):
 
 
 class PDFExtractor:
+    def __init__(self, *, ocr_fallback: bool = True) -> None:
+        # ``ocr_fallback`` runs Tesseract on images embedded in text-less pages. The upload
+        # pipeline turns it off and OCRs rendered pages itself (``ocr`` module), which also
+        # keeps word confidences and positions.
+        self.ocr_fallback = ocr_fallback
+
     def extract(self, path: Path) -> ExtractedPDF:
         if path.suffix.lower() != ".pdf":
             raise ValueError("Document intelligence accepts PDF files only")
@@ -35,7 +41,7 @@ class PDFExtractor:
             pages = []
             for number, page in enumerate(reader.pages):
                 text = page.extract_text() or ""
-                if not text.strip():
+                if not text.strip() and self.ocr_fallback:
                     text = self._ocr_page(page)
                 pages.append(ExtractedPage(number + 1, text))
         except Exception as error:

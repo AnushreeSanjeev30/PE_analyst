@@ -150,11 +150,15 @@ def _request_body(**overrides: object) -> dict:
     return body
 
 
+TEST_USER = UserPublic(
+    id="test-user", email="analyst@example.com", role="analyst",
+    organization_id="org-test", organization_role="member",
+)
+
+
 def _client(test_settings: Settings) -> TestClient:
     app.dependency_overrides[get_settings] = lambda: test_settings
-    app.dependency_overrides[get_current_user] = lambda: UserPublic(
-        id="test-user", email="analyst@example.com", role="analyst"
-    )
+    app.dependency_overrides[get_current_user] = lambda: TEST_USER
     return TestClient(app)
 
 
@@ -193,11 +197,11 @@ def _store_owned(
     report: DocumentIntelligenceReport,
     settings: Settings,
     app_db: Callable[[], Session],
-    owner_id: str = "test-user",
+    owner: UserPublic = TEST_USER,
 ) -> None:
     DocumentReportStore.save(report, settings)
     with app_db() as session:
-        DocumentRepository(session).record(report, owner_id)
+        DocumentRepository(session).record(report, owner)
 
 
 def test_analyze_deal_derives_evidence_from_a_stored_document(

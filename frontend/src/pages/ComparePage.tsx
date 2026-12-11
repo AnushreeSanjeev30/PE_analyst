@@ -47,7 +47,7 @@ function RunHeader({ label, run }: { label: string; run: ComparisonRun }) {
     <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-1)] p-4">
       <div className="text-xs font-medium text-[var(--text-muted)] uppercase">{label}</div>
       <div className="mt-1 flex items-center justify-between gap-3">
-        <Link to={`/analyses/${run.id}`} className="font-medium text-[var(--series-1)] hover:underline">
+        <Link to={`/analyses/${run.id}`} className="font-medium text-[var(--accent-text)] hover:underline">
           {run.company_name}
         </Link>
         {run.recommendation && <SeverityBadge level={run.recommendation} />}
@@ -88,7 +88,7 @@ export function ComparePage() {
     return (
       <Layout>
         <p className="text-sm text-[var(--text-secondary)]">
-          Pick two analyses to compare from <Link to="/analyses" className="text-[var(--series-1)]">Analyses</Link>.
+          Pick two analyses to compare from <Link to="/analyses" className="text-[var(--accent-text)]">Analyses</Link>.
         </p>
       </Layout>
     );
@@ -116,7 +116,7 @@ export function ComparePage() {
       <div className="max-w-5xl space-y-6 pb-16">
         <div>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Compare runs</h1>
+            <h1 className="page-title">Compare runs</h1>
             <DownloadButtons
               path="/deals/analyses/compare/export"
               params={{ base, other }}
