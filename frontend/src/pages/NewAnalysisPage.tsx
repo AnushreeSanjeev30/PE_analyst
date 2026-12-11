@@ -157,10 +157,10 @@ function fromText(text: string, kind: FieldKind): number {
 // ---------------------------------------------------------------------------
 
 const BASIS_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
-  Document: { bg: "#0ca30c1a", fg: "#0a7a0a", label: "From document" },
-  Calculated: { bg: "#3987e51a", fg: "#184f95", label: "Calculated from document" },
-  Default: { bg: "#fab2191a", fg: "#9a6700", label: "Default - confirm" },
-  "Needs input": { bg: "#d03b3b1a", fg: "#d03b3b", label: "Needs your input" },
+  Document: { bg: "var(--status-good-bg)", fg: "var(--status-good-fg)", label: "From document" },
+  Calculated: { bg: "var(--info-bg)", fg: "var(--info-fg)", label: "Calculated from document" },
+  Default: { bg: "var(--status-warning-bg)", fg: "var(--status-warning-fg)", label: "Default - confirm" },
+  "Needs input": { bg: "var(--status-critical-bg)", fg: "var(--status-critical-fg)", label: "Needs your input" },
 };
 
 function Provenance({
@@ -175,9 +175,9 @@ function Provenance({
 }) {
   if (status) {
     const text = {
-      yours: ["#89878133", "#52514e", "Your value", ""],
-      recalculated: ["#3987e51a", "#184f95", "Recalculated", "Updated from the financial figures above."],
-      linked: ["#3987e51a", "#184f95", "Follows entry multiple", "Change it if you expect to sell at a different multiple."],
+      yours: ["var(--neutral-bg)", "var(--neutral-fg)", "Your value", ""],
+      recalculated: ["var(--info-bg)", "var(--info-fg)", "Recalculated", "Updated from the financial figures above."],
+      linked: ["var(--info-bg)", "var(--info-fg)", "Follows entry multiple", "Change it if you expect to sell at a different multiple."],
     }[status];
     return (
       <div className="mt-1 text-xs text-[var(--text-muted)]">
@@ -212,7 +212,7 @@ function Provenance({
 }
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-[var(--border-hairline)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--series-1)]";
+  "w-full rounded-md border border-[var(--border-hairline)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--focus)]";
 
 function AssumptionGrid({
   fields,
@@ -244,7 +244,7 @@ function AssumptionGrid({
                 value={values[field.key] ?? ""}
                 onChange={(e) => onChange(field.key, e.target.value)}
                 className={`${INPUT_CLASS} ${
-                  !field.optional && (values[field.key] ?? "") === "" ? "border-[var(--status-critical)] bg-[#d03b3b0d]" : ""
+                  !field.optional && (values[field.key] ?? "") === "" ? "border-[var(--status-critical)] bg-[var(--status-critical-bg)]" : ""
                 }`}
               />
               {UNIT_SUFFIX[field.kind] && (
@@ -324,8 +324,10 @@ export function NewAnalysisPage() {
   useEffect(() => {
     let cancelled = false;
     listDocuments(dealId || undefined)
-      .then((items) => {
+      .then((all) => {
         if (cancelled) return;
+        // Only processed documents have extracted figures to analyse.
+        const items = all.filter((item) => item.status === "processed");
         setDocuments(items);
         // Inside a deal the natural starting point is "everything we have on the company".
         if (dealId) setSelectedIds(items.map((item) => item.document_id).reverse());
@@ -606,7 +608,7 @@ export function NewAnalysisPage() {
   return (
     <Layout>
       <div className="max-w-4xl pb-16">
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">New Deal Analysis</h1>
+        <h1 className="page-title">New Deal Analysis</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Most of this form fills itself in. Your job is to check it and supply the few things only you know.
         </p>
@@ -618,7 +620,7 @@ export function NewAnalysisPage() {
             ["Run it", "The analysis runs in the background and is saved to the deal."],
           ].map(([title, text], index) => (
             <li key={title} className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-1)] p-3">
-              <div className="text-xs font-semibold text-[var(--series-1)]">Step {index + 1}</div>
+              <div className="text-xs font-semibold text-[var(--accent-text)]">Step {index + 1}</div>
               <div className="mt-0.5 text-sm font-medium text-[var(--text-primary)]">{title}</div>
               <div className="mt-1 text-xs text-[var(--text-muted)]">{text}</div>
             </li>
@@ -627,7 +629,7 @@ export function NewAnalysisPage() {
         {dealId && (
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             Filed in deal{" "}
-            <Link to={`/deals/${dealId}`} className="font-medium text-[var(--series-1)] hover:underline">
+            <Link to={`/deals/${dealId}`} className="font-medium text-[var(--accent-text)] hover:underline">
               {dealName ?? "..."}
             </Link>
             ; the whole deal team will see it.
@@ -661,7 +663,7 @@ export function NewAnalysisPage() {
               {documents.length === 0 ? (
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
                   No documents available.{" "}
-                  <Link to={dealId ? `/deals/${dealId}` : "/documents"} className="text-[var(--series-1)]">
+                  <Link to={dealId ? `/deals/${dealId}` : "/documents"} className="text-[var(--accent-text)]">
                     Upload one
                   </Link>{" "}
                   or enter everything by hand below.
@@ -706,7 +708,7 @@ export function NewAnalysisPage() {
                   <button
                     type="button"
                     onClick={() => readDocuments(selectedIds)}
-                    className="text-sm font-medium text-[var(--series-1)] hover:underline"
+                    className="text-sm font-medium text-[var(--accent-text)] hover:underline"
                   >
                     Read again
                   </button>
@@ -725,7 +727,7 @@ export function NewAnalysisPage() {
               }
             >
               {missing.length > 0 && (
-                <p className="mb-3 rounded-md border border-[var(--status-warning)] bg-[#fab21914] px-3 py-2 text-sm text-[var(--text-primary)]">
+                <p className="mb-3 rounded-md border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-3 py-2 text-sm text-[var(--text-primary)]">
                   Not found in the documents: <span className="font-medium">{missing.map(financialLabel).join(", ")}</span>.
                   They are outlined in red below with a note on where to find each one. Margins and growth update
                   on their own as you type.
@@ -737,7 +739,7 @@ export function NewAnalysisPage() {
                 </p>
               ))}
               <details open={!usingDocuments || missing.length > 0}>
-                <summary className="cursor-pointer text-sm font-medium text-[var(--series-1)]">
+                <summary className="cursor-pointer text-sm font-medium text-[var(--accent-text)]">
                   {usingDocuments
                     ? `Review the figures (${Object.keys(suggested?.current_financials ?? {}).length} of 14 read from the documents)`
                     : "Figures"}
@@ -819,7 +821,7 @@ export function NewAnalysisPage() {
             hint="At least two. Used to value the company on market multiples."
           >
             {peersAreExamples && (
-              <p className="mb-3 rounded-md border border-[var(--status-warning)] bg-[#fab21914] px-3 py-2 text-sm text-[var(--text-primary)]">
+              <p className="mb-3 rounded-md border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-3 py-2 text-sm text-[var(--text-primary)]">
                 These are made-up example peers so the form runs as it stands. Replace them with real comparables
                 before relying on the valuation.
               </p>
@@ -887,7 +889,7 @@ export function NewAnalysisPage() {
                   { name: "", enterprise_value: 0, market_cap: 0, revenue: 0, ebitda: 0, net_income: 0, book_value: 0 },
                 ]);
               }}
-              className="mt-2 text-sm font-medium text-[var(--series-1)]"
+              className="mt-2 text-sm font-medium text-[var(--accent-text)]"
             >
               + Add a peer
             </button>
@@ -977,7 +979,7 @@ export function NewAnalysisPage() {
                     value={industryEvidenceText}
                     onChange={(e) => setIndustryEvidenceText(e.target.value)}
                     rows={9}
-                    className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+                    className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--focus)]"
                   />
                 </label>
                 <label className="block">
@@ -988,7 +990,7 @@ export function NewAnalysisPage() {
                     value={dueDiligenceText}
                     onChange={(e) => setDueDiligenceText(e.target.value)}
                     rows={3}
-                    className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+                    className="mt-1 w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--focus)]"
                   />
                 </label>
               </div>
@@ -1038,7 +1040,7 @@ export function NewAnalysisPage() {
                 {blockers.map((item) => (
                   <li key={item.text} className="flex items-start gap-2 text-sm">
                     <span className="mt-0.5 font-semibold text-[var(--status-critical)]">Needed</span>
-                    <button type="button" onClick={() => jumpTo(item.target)} className="text-left text-[var(--series-1)] hover:underline">
+                    <button type="button" onClick={() => jumpTo(item.target)} className="text-left text-[var(--accent-text)] hover:underline">
                       {item.text}
                     </button>
                   </li>
@@ -1053,8 +1055,8 @@ export function NewAnalysisPage() {
                 <ul className="mt-1.5 space-y-1.5">
                   {checks.map((item) => (
                     <li key={item.text} className="flex items-start gap-2 text-sm">
-                      <span className="mt-0.5 font-semibold" style={{ color: "#9a6700" }}>Check</span>
-                      <button type="button" onClick={() => jumpTo(item.target)} className="text-left text-[var(--series-1)] hover:underline">
+                      <span className="mt-0.5 font-semibold" style={{ color: "var(--status-warning-fg)" }}>Check</span>
+                      <button type="button" onClick={() => jumpTo(item.target)} className="text-left text-[var(--accent-text)] hover:underline">
                         {item.text}
                       </button>
                     </li>
@@ -1071,7 +1073,7 @@ export function NewAnalysisPage() {
             <button
               type="submit"
               disabled={submitting || suggesting || blockers.length > 0}
-              className="mt-4 rounded-md bg-[var(--series-1)] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
+              className="btn btn-primary mt-4"
             >
               {submitting ? "Starting analysis..." : "Run deal analysis"}
             </button>

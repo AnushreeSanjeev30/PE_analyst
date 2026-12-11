@@ -12,10 +12,12 @@ function stepFor(value: number, min: number, max: number): string {
   return SEQ_STEPS[index];
 }
 
-// Dark steps (500-700) need light text; light steps need dark text.
-function textColorFor(stepIndexHex: string): string {
-  const darkSteps = new Set(["var(--seq-500)", "var(--seq-600)", "var(--seq-700)"]);
-  return darkSteps.has(stepIndexHex) ? "#ffffff" : "var(--text-primary)";
+// The far end of the ramp (500-700) contrasts with the page, so it takes the theme's
+// --seq-ink-high (white on the light theme's dark blues, near-black on the dark theme's bright
+// blues); the near end takes ordinary text colour.
+function textColorFor(step: string): string {
+  const farSteps = new Set(["var(--seq-500)", "var(--seq-600)", "var(--seq-700)"]);
+  return farSteps.has(step) ? "var(--seq-ink-high)" : "var(--text-primary)";
 }
 
 export function SensitivityHeatmap({ grid }: { grid: SensitivityGrid }) {

@@ -9,9 +9,9 @@ from pe_analyst.core.config import Settings, get_settings
 from pe_analyst.main import app
 
 
-def _blank_pdf_bytes() -> bytes:
+def _blank_pdf_bytes(width: int = 200) -> bytes:
     writer = PdfWriter()
-    writer.add_blank_page(width=200, height=200)
+    writer.add_blank_page(width=width, height=200)
     buffer = io.BytesIO()
     writer.write(buffer)
     return buffer.getvalue()
@@ -20,7 +20,8 @@ def _blank_pdf_bytes() -> bytes:
 def _client(test_settings: Settings) -> TestClient:
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_current_user] = lambda: UserPublic(
-        id="test-user", email="analyst@example.com", role="analyst"
+        id="test-user", email="analyst@example.com", role="analyst",
+        organization_id="org-test", organization_role="member"
     )
     return TestClient(app)
 
@@ -38,7 +39,10 @@ def test_upload_document_returns_a_validated_report(test_settings: Settings) -> 
         assert body["file_name"].endswith("Annual_Report.pdf")
         assert body["page_count"] == 1
         assert "No extractable text found" in " ".join(body["warnings"])
-        assert list(test_settings.upload_dir.glob("*Annual_Report.pdf"))
+        # The original is kept, and served back byte for byte.
+        original = client.get(f"/api/v1/documents/{body['document_id']}/file")
+        assert original.status_code == 200
+        assert original.content == _blank_pdf_bytes()
     finally:
         app.dependency_overrides.clear()
 
@@ -86,13 +90,14 @@ def test_upload_document_rejects_non_pdf_uploads(test_settings: Settings) -> Non
 def test_list_documents_returns_uploaded_documents_newest_first(test_settings: Settings) -> None:
     client = _client(test_settings)
     try:
+        # Different content: identical files are one document (see test_documents_v2.py).
         client.post(
             "/api/v1/documents/upload",
             files={"file": ("First.pdf", _blank_pdf_bytes(), "application/pdf")},
         )
         client.post(
             "/api/v1/documents/upload",
-            files={"file": ("Second.pdf", _blank_pdf_bytes(), "application/pdf")},
+            files={"file": ("Second.pdf", _blank_pdf_bytes(width=300), "application/pdf")},
         )
 
         response = client.get("/api/v1/documents")

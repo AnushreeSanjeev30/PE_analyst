@@ -88,6 +88,11 @@ class DocumentIntelligenceService:
         pdf = self.extractor.extract(Path(path))
         return self._interpret(pdf)
 
+    def interpret(self, pdf: ExtractedPDF) -> DocumentIntelligenceResult:
+        """Interpret an already-extracted PDF (when the caller also needs the raw pages)."""
+
+        return self._interpret(pdf)
+
     def _interpret(self, pdf: ExtractedPDF) -> DocumentIntelligenceResult:
         sections = self._sections(pdf)
         line_items = self._statement_line_items(pdf, sections)

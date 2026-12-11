@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -194,6 +195,12 @@ class DocumentSummary(BaseModel):
     # The deal room this document is filed in; None when it is private to its uploader.
     deal_room_id: str | None = None
     uploaded_at: datetime | None = None
+    # queued | processing | processed | failed. Counts are zero until processed.
+    status: str = "processed"
+    error: str | None = None
+    document_type: str | None = None
+    version: int = 1
+    family_id: str | None = None
 
     @classmethod
     def from_report(
@@ -215,8 +222,38 @@ class DocumentSummary(BaseModel):
         )
 
 
+class DocumentStatus(BaseModel):
+    """Where a document is in processing, and what it was classified as."""
+
+    document_id: str
+    file_name: str
+    status: str
+    error: str | None = None
+    # True when the upload matched a document you can already read; that document is
+    # returned and nothing new was stored.
+    duplicate: bool = False
+    version: int
+    family_id: str
+    mime_type: str | None = None
+    size_bytes: int | None = None
+    page_count: int = 0
+    document_type: str | None = None
+    # "rules" | "llm" | "analyst"
+    classification_method: str | None = None
+    classification: dict[str, Any] | None = None
+    deal_room_id: str | None = None
+    uploaded_at: datetime | None = None
+    processed_at: datetime | None = None
+
+
+class DocumentClassificationUpdate(BaseModel):
+    document_type: str
+
+
 __all__ = [
+    "DocumentClassificationUpdate",
     "DocumentIntelligenceReport",
+    "DocumentStatus",
     "DocumentSectionSchema",
     "DocumentSummary",
     "ExtractedNoteSchema",

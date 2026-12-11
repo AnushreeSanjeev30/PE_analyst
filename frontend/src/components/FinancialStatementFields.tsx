@@ -49,8 +49,8 @@ export function FinancialStatementFields({
               step="any"
               value={value[key]}
               onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) }, key)}
-              className={`mt-1 w-full rounded-md border px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--series-1)] ${
-                flagged ? "border-[var(--status-critical)] bg-[#d03b3b0d]" : "border-[var(--border-hairline)]"
+              className={`mt-1 w-full rounded-md border px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--focus)] ${
+                flagged ? "border-[var(--status-critical)] bg-[var(--status-critical-bg)]" : "border-[var(--border-hairline)]"
               }`}
             />
             {flagged && (

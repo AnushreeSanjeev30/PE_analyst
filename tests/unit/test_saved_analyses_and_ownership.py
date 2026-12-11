@@ -15,12 +15,20 @@ from pe_analyst.auth.dependencies import get_current_user
 from pe_analyst.auth.models import UserPublic
 from pe_analyst.core.config import Settings, get_settings
 from pe_analyst.core.enums import Environment
+from pe_analyst.db.models import OrganizationMemberModel, OrganizationModel, UserModel
 from pe_analyst.deals.api import get_narrator
 from pe_analyst.deals.repository import DealAnalysisRepository
 from pe_analyst.main import app
 
-ALICE = UserPublic(id="alice", email="alice@example.com", role="analyst")
-BOB = UserPublic(id="bob", email="bob@example.com", role="analyst")
+ORG = "org-acme"
+ALICE = UserPublic(
+    id="alice", email="alice@example.com", role="analyst",
+    organization_id=ORG, organization_role="member",
+)
+BOB = UserPublic(
+    id="bob", email="bob@example.com", role="analyst",
+    organization_id=ORG, organization_role="member",
+)
 
 
 def _blank_pdf_bytes() -> bytes:
@@ -36,7 +44,17 @@ def _act_as(user: UserPublic) -> None:
 
 
 @pytest.fixture
-def client(test_settings: Settings) -> Iterator[TestClient]:
+def client(test_settings: Settings, app_db: Callable[[], Session]) -> Iterator[TestClient]:
+    # Queued runs act as the analyst who started them, looked up in the database, so the
+    # users and their organization must exist there, not only in the dependency override.
+    with app_db() as session:
+        session.add(OrganizationModel(id=ORG, name="Acme Capital"))
+        for user in (ALICE, BOB):
+            session.add(UserModel(id=user.id, email=user.email, hashed_password="x"))
+            session.add(
+                OrganizationMemberModel(organization_id=ORG, user_id=user.id, role="member")
+            )
+        session.commit()
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_narrator] = lambda: None
     _act_as(ALICE)
@@ -110,7 +128,7 @@ def test_unfinished_runs_are_failed_on_restart(app_db: Callable[[], Session]) ->
     with app_db() as session:
         repository = DealAnalysisRepository(session)
         analysis = repository.create(
-            owner_id="alice", company_name="ExampleCo", document_id=None, request={}
+            owner=ALICE, company_name="ExampleCo", document_id=None, request={}
         )
         repository.mark_running(analysis.id)
 
@@ -166,10 +184,15 @@ def test_one_user_cannot_see_or_use_another_users_document(client: TestClient) -
     assert client.post("/api/v1/deals/analyze", json=body).status_code == 404
 
 
-def test_admin_can_see_every_users_work(client: TestClient) -> None:
+def test_organization_admin_can_see_every_members_work(client: TestClient) -> None:
     analysis_id = client.post("/api/v1/deals/analyses", json=_request_body()).json()["id"]
 
-    _act_as(UserPublic(id="root", email="root@example.com", role="admin"))
+    _act_as(
+        UserPublic(
+            id="root", email="root@example.com", role="analyst",
+            organization_id=ORG, organization_role="admin",
+        )
+    )
 
     assert [item["id"] for item in client.get("/api/v1/deals/analyses").json()] == [analysis_id]
 

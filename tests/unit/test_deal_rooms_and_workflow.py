@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from pe_analyst.auth.dependencies import get_current_user
 from pe_analyst.auth.models import UserPublic
 from pe_analyst.core.config import Settings, get_settings
-from pe_analyst.db.models import UserModel
+from pe_analyst.db.models import OrganizationMemberModel, OrganizationModel, UserModel
 from pe_analyst.deals.api import get_narrator
 from pe_analyst.deals.assumptions import (
     PeerInput,
@@ -38,9 +38,16 @@ from pe_analyst.main import app
 
 SAMPLES = Path(__file__).resolve().parents[2] / "data" / "samples"
 
-ALICE = UserPublic(id="alice", email="alice@example.com", role="analyst")
-BOB = UserPublic(id="bob", email="bob@example.com", role="analyst")
-CARA = UserPublic(id="cara", email="cara@example.com", role="analyst")
+# One organization: deals are shared between colleagues, never across organizations (that is
+# covered in test_tenancy.py).
+ORG = "org-acme"
+ALICE, BOB, CARA = (
+    UserPublic(
+        id=name, email=f"{name}@example.com", role="analyst",
+        organization_id=ORG, organization_role="member",
+    )
+    for name in ("alice", "bob", "cara")
+)
 
 PEERS = [
     {
@@ -89,8 +96,12 @@ def _act_as(user: UserPublic) -> None:
 @pytest.fixture
 def client(test_settings: Settings, app_db: Callable[[], Session]) -> Iterator[TestClient]:
     with app_db() as session:
+        session.add(OrganizationModel(id=ORG, name="Acme Capital"))
         for user in (ALICE, BOB, CARA):
             session.add(UserModel(id=user.id, email=user.email, hashed_password="x"))
+            session.add(
+                OrganizationMemberModel(organization_id=ORG, user_id=user.id, role="member")
+            )
         session.commit()
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_narrator] = lambda: None

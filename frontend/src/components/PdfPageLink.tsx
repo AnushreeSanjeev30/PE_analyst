@@ -40,7 +40,7 @@ function Viewer({
   const src = `${url}#page=${page}`;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${title}, page ${page}`}
@@ -56,13 +56,13 @@ function Viewer({
             <div className="text-xs text-[var(--text-muted)] tabular-nums">Page {page}</div>
           </div>
           <div className="flex shrink-0 items-center gap-4">
-            <a href={src} target="_blank" rel="noreferrer" className="text-sm font-medium text-[var(--series-1)]">
+            <a href={src} target="_blank" rel="noreferrer" className="text-sm font-medium text-[var(--accent-text)]">
               Open in new tab
             </a>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[var(--border-hairline)] px-3 py-1 text-sm text-[var(--text-secondary)] hover:bg-[var(--page-plane)]"
+              className="btn btn-secondary"
             >
               Close
             </button>
@@ -113,7 +113,7 @@ export function PdfPageLink({
         onClick={open}
         disabled={loading}
         title="Open the PDF at this page"
-        className={`text-left text-[var(--series-1)] underline decoration-dotted underline-offset-2 hover:decoration-solid disabled:opacity-60 ${className}`}
+        className={`text-left text-[var(--accent-text)] underline decoration-dotted underline-offset-2 hover:decoration-solid disabled:opacity-60 ${className}`}
       >
         {loading ? "Opening..." : children}
       </button>

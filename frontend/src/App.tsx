@@ -4,6 +4,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { AnalysesPage } from "./pages/AnalysesPage";
 import { ComparePage } from "./pages/ComparePage";
 import { DealDetailPage } from "./pages/DealDetailPage";
+import { DealEvidencePage } from "./pages/DealEvidencePage";
 import { DealsPage } from "./pages/DealsPage";
 import { DealReportPage } from "./pages/DealReportPage";
 import { DocumentDetailPage } from "./pages/DocumentDetailPage";
@@ -64,6 +65,14 @@ function App() {
           element={
             <ProtectedRoute>
               <DealDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/deals/:dealId/evidence"
+          element={
+            <ProtectedRoute>
+              <DealEvidencePage />
             </ProtectedRoute>
           }
         />

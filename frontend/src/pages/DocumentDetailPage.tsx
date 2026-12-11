@@ -47,7 +47,7 @@ export function DocumentDetailPage() {
   return (
     <Layout>
       <div className="max-w-4xl">
-        <Link to="/documents" className="text-sm text-[var(--series-1)] hover:underline">
+        <Link to="/documents" className="text-sm text-[var(--accent-text)] hover:underline">
           &larr; Document library
         </Link>
 
@@ -57,7 +57,7 @@ export function DocumentDetailPage() {
         {report && (
           <>
             <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{title}</h1>
+              <h1 className="page-title">{title}</h1>
               <PdfPageLink documentId={documentId} page={1} title={title} className="text-sm font-medium">
                 Open the PDF
               </PdfPageLink>
@@ -68,7 +68,7 @@ export function DocumentDetailPage() {
             </p>
 
             {report.warnings.length > 0 && (
-              <div className="mt-4 rounded-md border border-[var(--status-warning)] bg-[#fab21914] px-4 py-3">
+              <div className="mt-4 rounded-md border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-4 py-3">
                 <p className="text-sm font-medium text-[var(--text-primary)]">Extraction warnings</p>
                 <ul className="mt-1 list-disc pl-5 text-sm text-[var(--text-secondary)]">
                   {report.warnings.map((warning, i) => (
@@ -87,12 +87,12 @@ export function DocumentDetailPage() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="e.g. What were the key risk factors mentioned?"
-                  className="flex-1 rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--series-1)]"
+                  className="flex-1 rounded-md border border-[var(--border-hairline)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--focus)]"
                 />
                 <button
                   type="submit"
                   disabled={asking}
-                  className="rounded-md bg-[var(--series-1)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-primary"
                 >
                   {asking ? "Asking..." : "Ask"}
                 </button>

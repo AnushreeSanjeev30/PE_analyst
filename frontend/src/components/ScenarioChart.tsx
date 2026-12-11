@@ -47,7 +47,7 @@ export function ScenarioIrrChart({ outcomes }: { outcomes: ScenarioOutcome[] }) 
           tickFormatter={(v) => `${v}%`}
           width={44}
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--page-plane)" }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
         <Bar dataKey="irr_pct" radius={[4, 4, 0, 0]} maxBarSize={72}>
           {data.map((entry, index) => (
             <Cell key={entry.name} fill={colorFor(entry.name, index)} />
@@ -73,7 +73,7 @@ export function ScenarioMoicChart({ outcomes }: { outcomes: ScenarioOutcome[] })
           tickFormatter={(v) => `${v}x`}
           width={40}
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--page-plane)" }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
         <Bar dataKey="moic_x" radius={[4, 4, 0, 0]} maxBarSize={72}>
           {data.map((entry, index) => (
             <Cell key={entry.name} fill={colorFor(entry.name, index)} />

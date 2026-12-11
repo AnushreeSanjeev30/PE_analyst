@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -122,6 +123,25 @@ class Settings(BaseSettings):
     audit_log_enabled: bool = True
 
     # ------------------------------------------------------------------
+    # Background jobs
+    # ------------------------------------------------------------------
+
+    # Where queued jobs (analysis runs, and later document processing) execute.
+    # "inline": inside the API process right after the request, through the same job table
+    #   and code. No extra process to run; suits local development. Jobs cut off by a restart
+    #   are failed on startup.
+    # "worker": by `python -m pe_analyst.jobs.worker` processes (docker-compose runs one).
+    #   Survives API restarts; a job whose worker died is retried.
+    job_runner: Literal["inline", "worker"] = "inline"
+
+    # How long an idle worker waits before looking for work again.
+    job_poll_interval_seconds: float = Field(default=1.0, gt=0)
+
+    # A running job not finished after this long is assumed to have lost its worker and is
+    # retried (or failed once out of attempts). Must exceed the slowest legitimate job.
+    job_lock_timeout_seconds: int = Field(default=900, gt=0)
+
+    # ------------------------------------------------------------------
     # Vector Store
     # ------------------------------------------------------------------
 
@@ -136,7 +156,25 @@ class Settings(BaseSettings):
     # Storage
     # ------------------------------------------------------------------
 
+    # Where document originals live. "local": files under UPLOAD_DIR. "s3": an S3-compatible
+    # bucket (AWS S3, SeaweedFS, MinIO, ...). Originals are only ever served through the
+    # authenticated API, never by a public or pre-signed URL.
+    storage_backend: Literal["local", "s3"] = "local"
+
     upload_dir: Path = Path("data/uploads")
+
+    storage_s3_bucket: str = "pe-analyst-documents"
+    # Leave unset for AWS; set for SeaweedFS, MinIO or another S3-compatible service.
+    storage_s3_endpoint_url: str | None = None
+    storage_s3_region: str = "us-east-1"
+    storage_s3_access_key_id: str | None = None
+    storage_s3_secret_access_key: str | None = None
+    # Server-side encryption requested on every object, e.g. "AES256" or "aws:kms". Unset
+    # sends no header (self-hosted services may need a KMS configured to accept one).
+    storage_s3_server_side_encryption: str | None = None
+    # Create the bucket at startup if it is missing. For the local S3 service; leave off in
+    # production, where the bucket and its policies are provisioned separately.
+    storage_s3_create_bucket: bool = False
 
     processed_data_dir: Path = Path("data/processed")
 

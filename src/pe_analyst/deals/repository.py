@@ -1,7 +1,9 @@
 """Persistence for deal-analysis runs, so a report outlives the request that produced it.
 
-An analysis is readable by the user who ran it, by everyone on the deal room it is filed in,
-and by an admin. Only the person who ran it (or an admin) can delete it.
+An analysis belongs to one organization and is never readable outside it. Inside it, an
+analysis is readable by the user who ran it, by everyone on the deal room it is filed in, and by
+the organization's owners and admins. Only the person who ran it, or an organization
+owner/admin, can delete it.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session, defer
 
 from pe_analyst.auth.models import UserPublic
 from pe_analyst.db.models import DealAnalysisModel
-from pe_analyst.deal_rooms.repository import ADMIN_ROLE, accessible_room_ids
+from pe_analyst.deal_rooms.repository import accessible_room_ids
 
 STATUS_PENDING = "pending"
 STATUS_RUNNING = "running"
@@ -35,15 +37,20 @@ class DealAnalysisRepository:
     def create(
         self,
         *,
-        owner_id: str,
+        owner: UserPublic,
         company_name: str,
         document_id: str | None,
         request: dict[str, Any],
         analysis_id: str | None = None,
         deal_room_id: str | None = None,
+        commit: bool = True,
     ) -> DealAnalysisModel:
+        """Create a pending analysis. With ``commit=False`` the row is only flushed, so the
+        caller can commit it together with the job that will run it."""
+
         analysis = DealAnalysisModel(
-            owner_id=owner_id,
+            organization_id=owner.require_organization(),
+            owner_id=owner.id,
             company_name=company_name,
             document_id=document_id,
             deal_room_id=deal_room_id,
@@ -53,8 +60,11 @@ class DealAnalysisRepository:
         if analysis_id is not None:
             analysis.id = analysis_id
         self.session.add(analysis)
-        self.session.commit()
-        self.session.refresh(analysis)
+        if commit:
+            self.session.commit()
+            self.session.refresh(analysis)
+        else:
+            self.session.flush()
         return analysis
 
     def mark_running(self, analysis_id: str) -> None:
@@ -82,9 +92,9 @@ class DealAnalysisRepository:
         """The analysis, or None when it doesn't exist or the user may not read it."""
 
         analysis = self.session.get(DealAnalysisModel, analysis_id)
-        if analysis is None:
+        if analysis is None or analysis.organization_id != user.require_organization():
             return None
-        if user.role == ADMIN_ROLE or analysis.owner_id == user.id:
+        if user.is_org_admin or analysis.owner_id == user.id:
             return analysis
         if analysis.deal_room_id is not None and analysis.deal_room_id in accessible_room_ids(
             self.session, user
@@ -104,9 +114,10 @@ class DealAnalysisRepository:
         statement = (
             select(DealAnalysisModel)
             .options(defer(DealAnalysisModel.report), defer(DealAnalysisModel.request))
+            .where(DealAnalysisModel.organization_id == user.require_organization())
             .order_by(DealAnalysisModel.created_at.desc())
         )
-        if user.role != ADMIN_ROLE:
+        if not user.is_org_admin:
             rooms = accessible_room_ids(self.session, user)
             statement = statement.where(
                 or_(
@@ -124,7 +135,7 @@ class DealAnalysisRepository:
         analysis = self.get(analysis_id, user)
         if analysis is None:
             return False
-        if user.role != ADMIN_ROLE and analysis.owner_id != user.id:
+        if not user.is_org_admin and analysis.owner_id != user.id:
             return False
         self.session.delete(analysis)
         self.session.commit()
@@ -133,8 +144,8 @@ class DealAnalysisRepository:
     def fail_unfinished(self, reason: str) -> int:
         """Mark every pending/running analysis failed. Returns how many were changed.
 
-        Runs execute inside the API process, so any still unfinished when the process starts
-        were cut off by a restart and will never complete on their own.
+        Only for inline job mode, where runs execute inside the API process: any still
+        unfinished when the process starts were cut off by a restart and will never complete.
         """
 
         result = self.session.execute(

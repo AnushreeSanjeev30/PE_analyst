@@ -2,7 +2,7 @@ import type { AgentRunRecord, RunStatus } from "../lib/types";
 
 const STATUS_COLOR: Record<RunStatus, string> = {
   completed: "var(--status-good)",
-  running: "var(--series-1)",
+  running: "var(--info-fg)",
   pending: "var(--text-muted)",
   failed: "var(--status-critical)",
   skipped: "var(--text-muted)",
@@ -26,7 +26,7 @@ export function PipelineTrace({ stages }: { stages: AgentRunRecord[] }) {
               className="rounded-md border px-3 py-2 min-w-[140px]"
               style={{
                 borderColor: STATUS_COLOR[stage.status],
-                backgroundColor: stage.status === "failed" ? "#d03b3b0d" : "var(--surface-1)",
+                backgroundColor: stage.status === "failed" ? "var(--status-critical-bg)" : "var(--surface-1)",
               }}
               title={stage.error ?? stage.response?.summary ?? undefined}
             >

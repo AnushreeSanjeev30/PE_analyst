@@ -7,9 +7,18 @@ import type {
   DealRoomDetail,
   DealRoomMember,
   DealRoomSummary,
+  DealStatus,
+  ActivityEvent,
+  Discrepancy,
+  DiscrepancyResolution,
+  Fact,
+  FactDetail,
+  ReconcileSummary,
   SuggestedInputs,
   DocumentIntelligenceReport,
+  DocumentStatus,
   DocumentSummary,
+  Organization,
   RAGAnswer,
   RAGQueryRequest,
   SensitivityGrid,
@@ -42,6 +51,27 @@ export function setToken(token: string | null): void {
   }
 }
 
+// The organization requests act in (sent as X-Organization-Id). Unset means the server's
+// default: the first organization the user joined.
+const ORGANIZATION_STORAGE_KEY = "pe_analyst_org";
+
+export function getActiveOrganization(): string | null {
+  try {
+    return localStorage.getItem(ORGANIZATION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveOrganization(organizationId: string | null): void {
+  try {
+    if (organizationId) localStorage.setItem(ORGANIZATION_STORAGE_KEY, organizationId);
+    else localStorage.removeItem(ORGANIZATION_STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode): requests fall back to the default organization.
+  }
+}
+
 // Fired on a 401 so the app shell can redirect to /login without this module
 // needing to import React Router directly.
 type UnauthorizedListener = () => void;
@@ -57,6 +87,10 @@ client.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const organization = getActiveOrganization();
+  if (organization) {
+    config.headers["X-Organization-Id"] = organization;
+  }
   return config;
 });
 
@@ -65,7 +99,13 @@ client.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       setToken(null);
+      setActiveOrganization(null);
       unauthorizedListener?.();
+    }
+    // Removed from the selected organization: fall back to the default one next time.
+    const detail = (error.response?.data as { detail?: unknown } | undefined)?.detail;
+    if (error.response?.status === 403 && detail === "You are not a member of that organization") {
+      setActiveOrganization(null);
     }
     return Promise.reject(error);
   },
@@ -110,15 +150,75 @@ export async function login(email: string, password: string): Promise<Token> {
 // Documents
 // ---------------------------------------------------------------------------
 
-/** Uploads a PDF. Pass dealRoomId to file it in a deal, sharing it with that deal's team. */
-export async function uploadDocument(file: File, dealRoomId?: string): Promise<DocumentIntelligenceReport> {
+// ---------------------------------------------------------------------------
+// Organizations and health
+// ---------------------------------------------------------------------------
+
+export async function listOrganizations(): Promise<Organization[]> {
+  const { data } = await client.get<Organization[]>("/organizations");
+  return data;
+}
+
+/** True when the API answers its health check. Never throws. */
+export async function checkHealth(): Promise<boolean> {
+  try {
+    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+    const { data } = await axios.get<{ status: string }>(`${origin}/health`, { timeout: 5000 });
+    return data.status === "ok";
+  } catch {
+    return false;
+  }
+}
+
+/** File types the server processes; the server checks content, this only filters the picker. */
+export const ACCEPTED_DOCUMENT_TYPES = ".pdf,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.tif,.tiff";
+
+/**
+ * Uploads a document and waits until it is processed. Pass dealRoomId to file it in a deal,
+ * sharing it with that deal's team. ``onStatus`` hears each status while processing runs.
+ * Resolves with the final status (``duplicate`` is true when the same file was already
+ * uploaded); rejects with the reason when processing fails.
+ */
+export async function uploadDocument(
+  file: File,
+  dealRoomId?: string,
+  onStatus?: (status: DocumentStatus) => void,
+): Promise<DocumentStatus> {
   const form = new FormData();
   form.append("file", file);
   if (dealRoomId) form.append("deal_room_id", dealRoomId);
-  const { data } = await client.post<DocumentIntelligenceReport>("/documents/upload", form, {
+  const { data } = await client.post<DocumentStatus>("/documents", form, {
     headers: { "Content-Type": "multipart/form-data" },
   });
+  onStatus?.(data);
+  const final = await waitForDocument(data.document_id, onStatus);
+  return { ...final, duplicate: data.duplicate };
+}
+
+export async function getDocumentStatus(documentId: string): Promise<DocumentStatus> {
+  const { data } = await client.get<DocumentStatus>(`/documents/${documentId}/status`);
   return data;
+}
+
+/** Polls until the document is processed (resolves) or failed (rejects with the reason). */
+export async function waitForDocument(
+  documentId: string,
+  onStatus?: (status: DocumentStatus) => void,
+  { intervalMs = 1500, timeoutMs = 10 * 60 * 1000 } = {},
+): Promise<DocumentStatus> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const status = await getDocumentStatus(documentId);
+    onStatus?.(status);
+    if (status.status === "processed") return status;
+    if (status.status === "failed") {
+      throw new Error(status.error || "Processing failed.");
+    }
+    if (Date.now() > deadline) {
+      throw new Error("Processing is taking longer than expected. Check the document list later.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
 }
 
 /** Documents the user may read; pass dealRoomId to list one deal's documents only. */
@@ -147,13 +247,42 @@ export async function assignDocumentDealRoom(documentId: string, dealRoomId: str
 // Deal rooms
 // ---------------------------------------------------------------------------
 
-export async function listDealRooms(): Promise<DealRoomSummary[]> {
-  const { data } = await client.get<DealRoomSummary[]>("/deal-rooms");
+/** Deals the user can open; archived deals only when asked for. */
+export async function listDealRooms(includeArchived = false): Promise<DealRoomSummary[]> {
+  const { data } = await client.get<DealRoomSummary[]>("/deal-rooms", {
+    params: includeArchived ? { include_archived: true } : undefined,
+  });
   return data;
 }
 
-export async function createDealRoom(name: string, description?: string): Promise<DealRoomDetail> {
-  const { data } = await client.post<DealRoomDetail>("/deal-rooms", { name, description: description || null });
+export interface DealFields {
+  name?: string;
+  description?: string | null;
+  company_name?: string | null;
+  sector?: string | null;
+  status?: DealStatus;
+}
+
+export async function createDealRoom(fields: DealFields & { name: string }): Promise<DealRoomDetail> {
+  const { data } = await client.post<DealRoomDetail>("/deal-rooms", fields);
+  return data;
+}
+
+/** Only the fields given are changed. */
+export async function updateDealRoom(roomId: string, fields: DealFields): Promise<DealRoomDetail> {
+  const { data } = await client.patch<DealRoomDetail>(`/deal-rooms/${roomId}`, fields);
+  return data;
+}
+
+export async function setDealArchived(roomId: string, archived: boolean): Promise<DealRoomDetail> {
+  const { data } = await client.post<DealRoomDetail>(
+    `/deal-rooms/${roomId}/${archived ? "archive" : "reopen"}`,
+  );
+  return data;
+}
+
+export async function getDealActivity(roomId: string, limit = 50): Promise<ActivityEvent[]> {
+  const { data } = await client.get<ActivityEvent[]>(`/deal-rooms/${roomId}/activity`, { params: { limit } });
   return data;
 }
 
@@ -264,3 +393,48 @@ export async function sensitivityGrid(request: SensitivityRequest): Promise<Sens
   const { data } = await client.post<SensitivityGrid>("/deals/sensitivity", request);
   return data;
 }
+
+// ---------------------------------------------------------------------------
+// Evidence: facts, reviews, discrepancies
+// ---------------------------------------------------------------------------
+
+export async function listDealFacts(dealId: string): Promise<Fact[]> {
+  const { data } = await client.get<Fact[]>(`/deal-rooms/${dealId}/facts`);
+  return data;
+}
+
+export async function getFact(factId: string): Promise<FactDetail> {
+  const { data } = await client.get<FactDetail>(`/facts/${factId}`);
+  return data;
+}
+
+export async function reviewFact(
+  factId: string,
+  review: { action: "accept" | "correct" | "reject"; corrected_value?: number; reason?: string },
+): Promise<FactDetail> {
+  const { data } = await client.post<FactDetail>(`/facts/${factId}/reviews`, review);
+  return data;
+}
+
+export async function listDiscrepancies(dealId: string): Promise<Discrepancy[]> {
+  const { data } = await client.get<Discrepancy[]>(`/deal-rooms/${dealId}/discrepancies`);
+  return data;
+}
+
+export async function reconcileDeal(dealId: string): Promise<ReconcileSummary> {
+  const { data } = await client.post<ReconcileSummary>(`/deal-rooms/${dealId}/reconcile`);
+  return data;
+}
+
+export async function resolveDiscrepancy(
+  discrepancyId: string,
+  resolution: DiscrepancyResolution,
+  note: string,
+): Promise<Discrepancy> {
+  const { data } = await client.post<Discrepancy>(`/discrepancies/${discrepancyId}/resolve`, {
+    resolution,
+    note,
+  });
+  return data;
+}
+

@@ -97,6 +97,35 @@ export interface DocumentSummary {
   /** The deal this document is filed in; null when private to its uploader. */
   deal_room_id: string | null;
   uploaded_at: string | null;
+  /** Counts above are zero until the document is processed. */
+  status: DocumentProcessingStatus;
+  error: string | null;
+  document_type: string | null;
+  version: number;
+  family_id: string | null;
+}
+
+export type DocumentProcessingStatus = "queued" | "processing" | "processed" | "failed";
+
+/** Where a document is in processing, and what it was classified as. */
+export interface DocumentStatus {
+  document_id: string;
+  file_name: string;
+  status: DocumentProcessingStatus;
+  error: string | null;
+  /** True when the same content was already uploaded; that document is returned. */
+  duplicate: boolean;
+  version: number;
+  family_id: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  page_count: number;
+  document_type: string | null;
+  classification_method: "rules" | "llm" | "analyst" | null;
+  classification: Record<string, unknown> | null;
+  deal_room_id: string | null;
+  uploaded_at: string | null;
+  processed_at: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,10 +138,17 @@ export interface DealRoomMember {
   role: "owner" | "member";
 }
 
+export type DealStatus = "screening" | "diligence" | "ic_review" | "closed_won" | "closed_lost";
+
 export interface DealRoomSummary {
   id: string;
+  organization_id: string;
   name: string;
   description: string | null;
+  company_name: string | null;
+  sector: string | null;
+  status: DealStatus;
+  archived_at: string | null;
   owner_id: string;
   created_at: string;
   /** True when the signed-in user may rename the deal, change its team or delete it. */
@@ -764,3 +800,113 @@ export interface SensitivityGrid {
   ebitda_multipliers: number[];
   cells: SensitivityCell[];
 }
+
+// ---------------------------------------------------------------------------
+// Organizations
+// ---------------------------------------------------------------------------
+
+export interface Organization {
+  id: string;
+  name: string;
+  /** The current user's role here: "owner" | "admin" | "member". */
+  role: string;
+}
+
+/** Something that happened in a deal: who (actor_id; null for the system) did what, when. */
+export interface ActivityEvent {
+  id: number;
+  actor_id: string | null;
+  verb: string;
+  object_type: string;
+  object_id: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Evidence: financial facts, reviews, discrepancies
+// ---------------------------------------------------------------------------
+
+export type FactStatus = "pending" | "accepted" | "corrected" | "rejected";
+
+export type SourceLocator =
+  | { kind: "pdf_page"; page: number; bbox: Record<string, number | string> | null }
+  | { kind: "sheet_range"; sheet: string; range: string }
+  | { kind: "image_region"; frame: number; bbox: Record<string, number | string> | null };
+
+/** One extracted figure. Extraction fields never change; review fields show its current state. */
+export interface Fact {
+  id: string;
+  document_id: string;
+  document_name: string;
+  document_type: string | null;
+  metric: string;
+  metric_label: string;
+  raw_label: string;
+  period_label: string | null;
+  period_type: string | null;
+  fiscal_year: number | null;
+  basis: string | null;
+  basis_source: string | null;
+  reported_value: number;
+  raw_text: string;
+  scale: string | null;
+  value: number | null;
+  currency: string | null;
+  status: FactStatus;
+  current_value: number | null;
+  current_reported_value: number;
+  classification: "reported" | "calculated" | "analyst_confirmed";
+  method: string;
+  confidence: number;
+  locator: SourceLocator;
+  derived_from: string[] | null;
+  formula: string | null;
+  review_reason: string | null;
+  reviewed_at: string | null;
+}
+
+export interface FactReview {
+  id: number;
+  reviewer_id: string;
+  reviewer_email: string | null;
+  action: "accept" | "correct" | "reject";
+  corrected_value: number | null;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface FactDetail extends Fact {
+  history: FactReview[];
+}
+
+export type DiscrepancyResolution = "a_correct" | "b_correct" | "both_valid" | "neither";
+
+export interface Discrepancy {
+  id: string;
+  metric: string;
+  metric_label: string;
+  period_label: string;
+  a: Fact;
+  b: Fact;
+  value_a: number;
+  value_b: number;
+  difference: number;
+  pct_difference: number | null;
+  reasons: { code: string; text: string }[];
+  status: "open" | "resolved" | "obsolete";
+  resolution: DiscrepancyResolution | null;
+  resolution_note: string | null;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface ReconcileSummary {
+  open: number;
+  resolved: number;
+  compared_groups: number;
+  gaps: Record<string, number[]>;
+  not_comparable: string[];
+}
+

@@ -1,24 +1,139 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
-:root {
+/*
+ * PE Deal Intelligence design system.
+ *
+ * Dark "terminal" by default, light theme via <html data-theme="light">. Every colour is a
+ * token: pages never hard-code colours, so both themes stay consistent.
+ *
+ * Roles:
+ *   accent       oxblood. Interactive elements only: primary buttons, selection, focus, links.
+ *   status-*     good / warning / serious / critical. Reserved for state, always with a label.
+ *   series-*     categorical chart colours (data only, never UI).
+ *   seq-*        sequential ramp for heatmaps (low -> high).
+ *
+ * Contrast: text tokens are at least 4.5:1 on --page-plane and --surface-1 in both themes.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Surfaces, darkest to lightest */
+  --page-plane: #0b0c0e;
+  --surface-1: #111316;
+  --surface-2: #171a1e;
+  --surface-3: #1f2328;
+
+  /* Ink */
+  --text-primary: #e8e6e1;
+  --text-secondary: #aaa7a1;
+  --text-muted: #8f8c86;
+
+  /* Lines */
+  --gridline: #23272d;
+  --baseline: #3a3f46;
+  --border-hairline: rgba(232, 230, 225, 0.09);
+  --border-strong: rgba(232, 230, 225, 0.18);
+
+  /* Accent: oxblood. Deep fill with light ink; a rose tint where it must read as text. */
+  --accent: #7a1f2b;
+  --accent-hover: #922837;
+  --on-accent: #f7eeee;
+  --accent-text: #e0939d;
+  --accent-soft: rgba(146, 40, 55, 0.24);
+  --focus: #e0939d;
+
+  /* Status: solid (marks, borders) and tinted pairs (badges) */
+  --status-good: #3fb950;
+  --status-warning: #d4a72c;
+  --status-serious: #e08a4f;
+  --status-critical: #f2665a;
+  --status-good-bg: rgba(63, 185, 80, 0.14);
+  --status-good-fg: #6fd17d;
+  --status-warning-bg: rgba(212, 167, 44, 0.14);
+  --status-warning-fg: #e2bd55;
+  --status-serious-bg: rgba(224, 138, 79, 0.14);
+  --status-serious-fg: #eba274;
+  --status-critical-bg: rgba(242, 102, 90, 0.14);
+  --status-critical-fg: #f58a80;
+  --info-bg: rgba(91, 155, 234, 0.14);
+  --info-fg: #8bb9f2;
+  --neutral-bg: rgba(232, 230, 225, 0.08);
+  --neutral-fg: #aaa7a1;
+
+  /* Charts */
+  --series-1: #5b9bea;
+  --series-2: #f08a4b;
+  --series-3: #34c79a;
+
+  /* Sequential ramp, dim (low) to bright (high), on a dark plane */
+  --seq-100: #13233a;
+  --seq-200: #18345a;
+  --seq-300: #1f4a80;
+  --seq-400: #2a62a8;
+  --seq-500: #4c86d0;
+  --seq-600: #7faae3;
+  --seq-700: #b5cff3;
+  /* Ink for the bright end of the ramp (steps 500-700) */
+  --seq-ink-high: #0b0c0e;
+
+  --overlay: rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="light"] {
   color-scheme: light;
 
-  /* Chart chrome & ink (dataviz palette, light surface) */
-  --surface-1: #fcfcfb;
-  --page-plane: #f9f9f7;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --gridline: #e1e0d9;
-  --baseline: #c3c2b7;
-  --border-hairline: rgba(11, 11, 11, 0.1);
+  --page-plane: #f4f3ef;
+  --surface-1: #ffffff;
+  --surface-2: #f8f7f4;
+  --surface-3: #eeece6;
 
-  /* Categorical (fixed order: blue, orange, aqua, yellow, magenta, green, violet, red) */
-  --series-1: #2a78d6; /* blue   - Base case */
-  --series-2: #eb6834; /* orange - Bear case */
-  --series-3: #1baf7a; /* aqua   - Bull case */
+  --text-primary: #111214;
+  --text-secondary: #4a4844;
+  --text-muted: #6b6862;
 
-  /* Sequential (blue ramp, light -> dark) used for the sensitivity heatmap */
+  --gridline: #e4e2db;
+  --baseline: #c3c1b8;
+  --border-hairline: rgba(17, 18, 20, 0.1);
+  --border-strong: rgba(17, 18, 20, 0.2);
+
+  --accent: #7a1f2b;
+  --accent-hover: #5f1721;
+  --on-accent: #ffffff;
+  --accent-text: #7a1f2b;
+  --accent-soft: rgba(122, 31, 43, 0.09);
+  --focus: #7a1f2b;
+
+  --status-good: #1a7f37;
+  --status-warning: #bf8700;
+  --status-serious: #c2541f;
+  --status-critical: #c8302c;
+  --status-good-bg: rgba(26, 127, 55, 0.1);
+  --status-good-fg: #166c2f;
+  --status-warning-bg: rgba(191, 135, 0, 0.12);
+  --status-warning-fg: #8a5d00;
+  --status-serious-bg: rgba(194, 84, 31, 0.1);
+  --status-serious-fg: #a2441a;
+  --status-critical-bg: rgba(200, 48, 44, 0.09);
+  --status-critical-fg: #b42a26;
+  --info-bg: rgba(42, 120, 214, 0.1);
+  --info-fg: #1f5ba8;
+  --neutral-bg: rgba(17, 18, 20, 0.06);
+  --neutral-fg: #4a4844;
+
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+
   --seq-100: #cde2fb;
   --seq-200: #9ec5f4;
   --seq-300: #6da7ec;
@@ -26,18 +141,184 @@
   --seq-500: #256abf;
   --seq-600: #184f95;
   --seq-700: #0d366b;
+  --seq-ink-high: #ffffff;
 
-  /* Status (fixed, never themed/reused for series) */
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #d03b3b;
+  --overlay: rgba(17, 18, 20, 0.45);
 }
 
-body {
-  background: var(--page-plane);
-  color: var(--text-primary);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+@layer base {
+  /* Terminal density: every rem-based size in the app is 15/16 of the browser default. */
+  html {
+    font-size: 15px;
+  }
+
+  body {
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  /* Form controls follow the theme even where a page sets only borders and padding. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  * {
+    scrollbar-color: var(--baseline) transparent;
+  }
+}
+
+@layer components {
+  /* Small uppercase monospace label: section headers, KPI captions, table headers. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  .page-title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border-hairline);
+    border-radius: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-3);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text-primary);
+  }
+  .btn-danger {
+    background: transparent;
+    color: var(--status-critical-fg);
+    border-color: var(--status-critical-bg);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--status-critical-bg);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 3px;
+    padding: 0.05rem 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    padding: 0 0.3rem;
+  }
+
+  .link {
+    color: var(--accent-text);
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
 }
 
 .tabular-nums {

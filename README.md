@@ -164,11 +164,21 @@ decision. The same content is written into the memo as "Decision Rationale and E
 
 ## Working as a deal team
 
-**Deals** (`/api/v1/deal-rooms`) are the unit of sharing. A deal holds its documents, its
-analyses and its team. The owner adds colleagues by email; every member can then read
-everything filed in the deal. Only the owner changes the team, and only the person who ran an
-analysis or uploaded a document can delete or move it. Anything not filed in a deal stays
-private to the user who created it.
+**Organizations** (`/api/v1/organizations`) are the tenants. Every account gets a personal
+organization at registration. Owners and admins add registered colleagues by email, as
+`owner`, `admin` or `member`. Only an owner can grant the owner role, and an organization
+always keeps at least one owner. A user in several organizations picks one per request with
+the `X-Organization-Id` header; without it, the first organization they joined is used.
+
+**Deals** (`/api/v1/deal-rooms`) are the unit of sharing inside an organization. A deal holds
+its documents, its analyses and its team, plus the company, sector and stage (`screening`,
+`diligence`, `ic_review`, `closed_won`, `closed_lost`). The owner adds colleagues from the same
+organization by email; every member can then read everything filed in the deal. Only the owner
+or an organization owner/admin changes the team, edits, archives (`POST .../archive`, undone
+by `.../reopen`) or deletes the deal, and only the person who ran an analysis or uploaded a
+document can delete or move it. Anything not filed in a deal stays private to the user who
+created it. `GET /api/v1/deal-rooms/{id}/activity` lists what happened in the deal and who
+did it.
 
 **Several documents per analysis.** A deal usually arrives as a set of files: a CIM, audited
 accounts, a management presentation. An analysis takes `document_ids`, combines the evidence
@@ -186,8 +196,83 @@ must set) or **Needs input**. The analyst corrects the form and submits a dozen
 still works for scripts. The proposals use fixed rules, not an LLM: competitive position is
 read from the company's own wording, which is a starting point to confirm, not a finding.
 
-**Citations open the source.** `GET /api/v1/documents/{id}/file` returns the original PDF to
-anyone allowed to read the document. In the app, clicking any cited page opens the PDF at that
+**Uploading documents.** `POST /api/v1/documents` stores the file and answers `202` straight
+away with its status (`queued`). Processing (extraction, classification, search indexing) runs
+as a background job, and `GET /api/v1/documents/{id}/status` shows it moving to `processed` or
+`failed` with the reason. The format is checked by content, not by the name or the browser's
+claim; the extension must also match. Uploading content identical to a
+document you can already read returns that document (`200`, `duplicate: true`) instead of a
+copy. Sending `replaces_document_id` uploads a new version: it joins the original's version
+history and deal, listings show the latest version (`include_superseded=true` shows all), and
+`GET /api/v1/documents/{id}/versions` lists them. The older `POST /api/v1/documents/upload`
+still works and still waits for the report, but is deprecated.
+
+**What is read from each format.** `GET /api/v1/documents/{id}/extraction` returns everything
+read from a document, each item with its exact source: a PDF page (with a bounding box for scans),
+a sheet and cell range, or a region of an image.
+
+- **PDF**: page text and tables. Pages with no text layer (scans) are rendered and read by OCR.
+- **Excel (XLSX/XLSM)**: every sheet, hidden ones included and flagged. Formulas and the values
+  the file last saved are kept apart and never recalculated. A formula saved without a result
+  stays unknown, and a `=SUM(...)` whose saved result disagrees with its cells is reported.
+  Merged ranges, comments, named ranges and long notes are kept.
+- **Legacy XLS**: values only. The format does not expose formulas, and the extraction says so.
+- **CSV**: the delimiter and encoding are detected. Decimal commas (`1.234,56`) are only used
+  when the file's own convention shows them, and a note says so.
+- **Images (PNG, JPEG, TIFF)**: read by OCR, frame by frame.
+
+Units are *recorded, not applied*: "$ in thousands", "(EUR m)" and Excel formats that scale what a
+sheet shows (`#,##0,`) become unit hints, and every number stays as written. Column headers
+that read as periods (FY2024, 2025E, Q1 2024, Jan-24, LTM) are recorded with the basis the
+header states (`2025E` = projected), and with no basis when it states none. Total rows are
+flagged.
+
+**OCR** uses Tesseract with word-level confidences and positions; rows and columns are rebuilt
+from the positions with no LLM involved. Figures read by OCR carry their OCR confidence (a
+table's lowest), not a fixed one, and the document lists each scanned page with its confidence.
+The Docker image includes Tesseract. Outside Docker, install it (`apt install tesseract-ocr`, or
+the UB Mannheim build on Windows); without it, scanned pages are reported as unread and image
+uploads fail with that reason. Charts and photographs are not interpreted yet.
+
+**Financial facts.** After processing, every figure in a document's tables that names a known
+metric becomes a *fact*: metric, period (FY2024, Q1 2025, 2025-01, LTM), basis (actual, projected,
+budget, or not stated), the value as written and its stated scale, the value in single currency
+units, the currency when stated, its exact source (page, cell or image region), how it was
+obtained and its confidence. Adjusted EBITDA is always its own metric, never EBITDA. When a
+document gives the parts but not the total, EBITDA (operating income + D&A) and gross profit
+are added as *calculated* facts that link to their inputs. A figure whose unit no document
+states keeps its as-written number and gets no normalized value. See
+`GET /api/v1/deal-rooms/{id}/facts`.
+
+**Review.** Facts are never edited. On a deal's **Figures** page the analyst accepts, corrects
+(with the value the document should read and a reason) or rejects (with a reason) each figure.
+Every decision is stored beside the original with who made it and when
+(`POST /api/v1/facts/{id}/reviews`, history at `GET /api/v1/facts/{id}`). Rejected figures
+drop out of comparisons; corrected ones are compared at their corrected value.
+
+**Discrepancies.** Figures for the same metric and period are compared across a deal's
+documents after units are applied, so 1,000,000 ($ thousands) agrees with 1,000 ($ millions).
+Documents that agree form one side, represented by the most authoritative source (audited
+accounts before a CIM). Each disagreement becomes a record with both values, their sources,
+the difference and the explanations the data supports (management vs audited source,
+different basis, a calculated figure, a possible ×1,000 unit slip, low OCR confidence), or
+"unexplained". Nothing is chosen automatically: the analyst resolves each one with a
+required note. Comparison runs after every upload, filing and review, or on demand with
+`POST /api/v1/deal-rooms/{id}/reconcile`, which also lists missing years. After upgrading an
+existing database, `python -m pe_analyst.evidence.backfill` builds facts for documents
+processed before this existed.
+
+**Document types.** Each document is classified as a CIM, annual report, audited financials,
+historical financials, management accounts, management EBITDA adjustment schedule, management presentation, financial
+model, customer data, legal contract or other. The rules are deterministic phrase matches, and
+the status shows the signals behind the choice (for example "confidential information
+memorandum, page 1"). Types that also scored, such as an adjustment schedule inside a CIM, are
+listed under `also_contains`. The uploader can correct the type with
+`PUT /api/v1/documents/{id}/classification`, and a correction is never overwritten.
+
+**Citations open the source.** `GET /api/v1/documents/{id}/file` returns the original file to
+anyone allowed to read the document. It is streamed through the API after the access check;
+no storage URL is ever handed out. In the app, clicking any cited page opens the PDF at that
 page beside the report.
 
 **Comparing runs.** `GET /api/v1/deals/analyses/compare?base=..&other=..` lines up two saved
@@ -218,15 +303,28 @@ sending. The buttons are on the report page and the comparison page.
 run cannot hit a proxy timeout and a finished report can be reopened without re-running it.
 `POST /api/v1/deals/analyze` still blocks and returns the report, and saves it too.
 
-Runs execute inside the API process. If the process restarts mid-run, that analysis is marked
-failed on startup and must be run again. Use a job queue before running more than one worker.
+Each run is a `deal_analysis` job on a Postgres-backed queue (`src/pe_analyst/jobs/`; no
+Redis). `JOB_RUNNER` decides where jobs execute:
+
+- `inline` (the default, for local development): inside the API process, straight after the
+  request. If the API restarts mid-run, the analysis is marked failed on startup and must be
+  run again.
+- `worker` (what docker-compose uses): in `python -m pe_analyst.jobs.worker`. Runs survive API
+  restarts. If a worker dies mid-run, the job is retried once its lock expires
+  (`JOB_LOCK_TIMEOUT_SECONDS`). Several workers can run at once; each job goes to exactly one.
+
+A queued run executes as the analyst who started it, with their current access. If they have
+left the organization by then, the run fails rather than running with access they no longer
+have.
 
 ## Who can see what
 
-Documents, document search and saved analyses belong to the user who created them, and are
-shared with the team of the deal they are filed in. Anyone else gets a 404 for them. A user
-whose role is `admin` can see everything. Documents uploaded before ownership was added have
-no owner and are hidden; upload them again.
+Nothing is ever visible outside its organization. Inside it, documents, document search and
+saved analyses belong to the user who created them, and are shared with the team of the deal
+they are filed in. Organization owners and admins can see everything in their organization.
+Anyone else gets a 404. The platform-level `admin` role gives no access to any organization's
+data. Documents uploaded before ownership was added have no owner and are hidden; upload them
+again.
 
 ## Sample documents
 
@@ -292,8 +390,15 @@ cp .env.example .env        # then set SECRET_KEY and, optionally, GROQ_API_KEY
 docker compose up --build
 ```
 
-This starts Postgres with pgvector, the API on http://localhost:8000 (migrations run on start)
-and the frontend on http://localhost:5173.
+This starts Postgres with pgvector, an S3-compatible object store for document originals
+(SeaweedFS, credentials from `S3_ACCESS_KEY` / `S3_SECRET_KEY` in `.env`), the API on
+http://localhost:8000 (migrations run on start), a worker that runs background jobs, and the
+frontend on http://localhost:5173.
+
+Outside Docker, originals are stored under `UPLOAD_DIR` (`STORAGE_BACKEND=local`) and jobs run
+inside the API process (`JOB_RUNNER=inline`), so `uvicorn` alone is enough for development. For
+AWS S3, set `STORAGE_BACKEND=s3`, the bucket and credentials, and
+`STORAGE_S3_SERVER_SIDE_ENCRYPTION=AES256`.
 
 `SECRET_KEY` must be a unique value of at least 32 characters when `APP_ENV=production`; the
 app refuses to start otherwise.

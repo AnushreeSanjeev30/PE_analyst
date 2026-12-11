@@ -30,7 +30,7 @@ export function DownloadButtons({
   }
 
   const button =
-    "rounded-md border border-[var(--border-hairline)] bg-[var(--surface-1)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--page-plane)] disabled:opacity-50";
+    "rounded-md border border-[var(--border-hairline)] bg-[var(--surface-1)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-2)] disabled:opacity-50";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs text-[var(--text-muted)]">{label}</span>

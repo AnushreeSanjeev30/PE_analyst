@@ -18,7 +18,7 @@ function StatusPanel({ title, children }: { title: string; children: React.React
       <div className="max-w-2xl rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-1)] p-6">
         <h1 className="text-lg font-semibold text-[var(--text-primary)]">{title}</h1>
         <div className="mt-2 text-sm text-[var(--text-secondary)]">{children}</div>
-        <Link to="/analyses" className="mt-4 inline-block text-sm font-medium text-[var(--series-1)]">
+        <Link to="/analyses" className="mt-4 inline-block text-sm font-medium text-[var(--accent-text)]">
           &larr; All analyses
         </Link>
       </div>
@@ -138,7 +138,7 @@ function MemoCard({ memo }: { memo: InvestmentMemo }) {
             </button>
           </div>
         )}
-        <button type="button" onClick={download} className="text-sm font-medium text-[var(--series-1)]">
+        <button type="button" onClick={download} className="text-sm font-medium text-[var(--accent-text)]">
           Download .md
         </button>
       </div>
@@ -231,7 +231,7 @@ export function DealReportPage() {
       <div className="max-w-5xl pb-16 space-y-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{company_name}</h1>
+            <h1 className="page-title">{company_name}</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Run status: <span className="font-medium capitalize">{status}</span>
               {failed_stage && (
@@ -254,7 +254,7 @@ export function DealReportPage() {
         </div>
 
         {error && (
-          <div className="rounded-md border border-[var(--status-critical)] bg-[#d03b3b0d] px-4 py-3 text-sm text-[var(--text-primary)]">
+          <div className="rounded-md border border-[var(--status-critical)] bg-[var(--status-critical-bg)] px-4 py-3 text-sm text-[var(--text-primary)]">
             {error}
           </div>
         )}
@@ -449,7 +449,7 @@ export function DealReportPage() {
         )}
 
         {ic_decision && (
-          <Card title="Investment Committee debate" className="border-2 border-[var(--series-1)]">
+          <Card title="Investment Committee debate" className="border-2 border-[var(--accent)]">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <div className="text-xs text-[var(--text-muted)]">Chairperson's final ruling</div>
@@ -464,7 +464,7 @@ export function DealReportPage() {
             <p className="mt-3 text-sm text-[var(--text-secondary)]">{ic_decision.chair_rationale}</p>
 
             {ic_decision.dissent.length > 0 && (
-              <div className="mt-4 rounded-md border border-[var(--status-warning)] bg-[#fab21914] p-4">
+              <div className="mt-4 rounded-md border border-[var(--status-warning)] bg-[var(--status-warning-bg)] p-4">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">Dissent on record</p>
                 <ul className="mt-2 space-y-2">
                   {ic_decision.dissent.map((d, i) => (

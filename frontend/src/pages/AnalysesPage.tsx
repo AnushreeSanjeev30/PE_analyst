@@ -71,7 +71,7 @@ export function AnalysesPage() {
       <div className="max-w-5xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Analyses</h1>
+            <h1 className="page-title">Analyses</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Every analysis you run is saved here with its full report, so you can reopen it without re-running it.
             </p>
@@ -88,7 +88,7 @@ export function AnalysesPage() {
             </button>
             <Link
               to="/analysis/new"
-              className="rounded-md bg-[var(--series-1)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+              className="btn btn-primary"
             >
               New analysis
             </Link>
@@ -118,7 +118,7 @@ export function AnalysesPage() {
                 </thead>
                 <tbody className="divide-y divide-[var(--gridline)]">
                   {analyses.map((analysis) => (
-                    <tr key={analysis.id} className="hover:bg-[var(--page-plane)]">
+                    <tr key={analysis.id} className="hover:bg-[var(--surface-2)]">
                       <td className="py-3 pl-4">
                         <input
                           type="checkbox"
@@ -131,7 +131,7 @@ export function AnalysesPage() {
                       <td className="px-4 py-3 text-sm">
                         <Link
                           to={`/analyses/${analysis.id}`}
-                          className="font-medium text-[var(--series-1)] hover:underline"
+                          className="font-medium text-[var(--accent-text)] hover:underline"
                         >
                           {analysis.company_name}
                         </Link>

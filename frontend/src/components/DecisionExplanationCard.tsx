@@ -17,13 +17,13 @@ function DriverRow({ driver }: { driver: DecisionDriver }) {
   return (
     <li
       className="rounded-md border border-[var(--border-hairline)] p-4"
-      style={{ borderLeft: `4px solid ${against ? "var(--status-critical)" : "var(--status-good, #0ca30c)"}` }}
+      style={{ borderLeft: `4px solid ${against ? "var(--status-critical)" : "var(--status-good)"}` }}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-sm font-semibold text-[var(--text-primary)]">{driver.area}</span>
         <span
           className="text-xs font-medium"
-          style={{ color: against ? "var(--status-critical)" : "#0ca30c" }}
+          style={{ color: against ? "var(--status-critical-fg)" : "var(--status-good-fg)" }}
         >
           {against ? "Counts against the deal" : "Supports the deal"}
         </span>
@@ -82,7 +82,7 @@ function BulletList({ title, items }: { title: string; items: string[] }) {
 
 export function DecisionExplanationCard({ explanation }: { explanation: DecisionExplanation }) {
   return (
-    <section className="rounded-lg border-2 border-[var(--series-1)] bg-[var(--surface-1)] p-5">
+    <section className="rounded-lg border-2 border-[var(--border-strong)] bg-[var(--surface-1)] p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-base font-semibold text-[var(--text-primary)]">Why this decision</h2>
         <SeverityBadge level={explanation.recommendation} />
