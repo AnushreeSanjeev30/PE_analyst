@@ -18,33 +18,30 @@ import { BrandMark, StatusDot } from "./ui";
 
 const NAV_SECTIONS = [
   {
-    label: "Workspace",
+    label: "Diligence",
     items: [
+      { to: "/overview", label: "Overview", end: true },
       { to: "/deals", label: "Deals", end: false },
       { to: "/documents", label: "Documents", end: false },
     ],
   },
   {
-    label: "Analysis",
-    items: [
-      { to: "/analysis/new", label: "New analysis", end: true },
-      { to: "/analyses", label: "Saved analyses", end: false },
-      { to: "/sensitivity", label: "Sensitivity", end: true },
-    ],
+    label: "Valuation",
+    items: [{ to: "/analyses", label: "LBO / DCF runs", end: false, also: ["/analysis/", "/sensitivity"] }],
   },
 ];
 
 function breadcrumb(pathname: string): string[] {
-  if (/^\/deals\/[^/]+\/evidence/.test(pathname)) return ["Workspace", "Deals", "Deal", "Figures"];
-  if (pathname.startsWith("/deals/")) return ["Workspace", "Deals", "Deal"];
-  if (pathname.startsWith("/deals")) return ["Workspace", "Deals"];
-  if (pathname.startsWith("/documents/")) return ["Workspace", "Documents", "Document"];
-  if (pathname.startsWith("/documents")) return ["Workspace", "Documents"];
-  if (pathname.startsWith("/analysis/new")) return ["Analysis", "New"];
-  if (pathname.startsWith("/analyses/compare")) return ["Analysis", "Compare"];
-  if (pathname.startsWith("/analyses/")) return ["Analysis", "Report"];
-  if (pathname.startsWith("/analyses")) return ["Analysis", "Saved"];
-  if (pathname.startsWith("/sensitivity")) return ["Analysis", "Sensitivity"];
+  if (pathname.startsWith("/overview")) return ["Overview"];
+  if (pathname.startsWith("/deals/")) return ["Deals", "Deal"];
+  if (pathname.startsWith("/deals")) return ["Deals"];
+  if (pathname.startsWith("/documents/")) return ["Documents", "Document"];
+  if (pathname.startsWith("/documents")) return ["Documents"];
+  if (pathname.startsWith("/analysis/new")) return ["Valuation", "New run"];
+  if (pathname.startsWith("/analyses/compare")) return ["Valuation", "Compare"];
+  if (pathname.startsWith("/analyses/")) return ["Valuation", "Report"];
+  if (pathname.startsWith("/analyses")) return ["Valuation", "Runs"];
+  if (pathname.startsWith("/sensitivity")) return ["Valuation", "Sensitivity"];
   return [];
 }
 
@@ -183,7 +180,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   end={item.end}
                   className={({ isActive }) =>
                     `mx-2 flex items-center rounded border-l-2 px-3 py-1.5 text-sm transition-colors ${
-                      isActive
+                      isActive || ("also" in item && item.also.some((prefix) => pathname.startsWith(prefix)))
                         ? "border-[var(--accent-text)] bg-[var(--accent-soft)] font-medium text-[var(--text-primary)]"
                         : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]"
                     }`

@@ -51,6 +51,41 @@ class Page:
         self.cursor = bottom - 20
         return self
 
+    def bar_chart(
+        self,
+        categories: list[str],
+        values: list[float],
+        *,
+        labels: bool = True,
+        x: float = 80,
+        bar_width: float = 40,
+        gap: float = 30,
+        height: float = 140,
+    ) -> Page:
+        """A vertical bar chart drawn as filled rectangles, with category names under the
+        bars and (when ``labels``) each value printed above its bar."""
+
+        top = self.cursor - 20
+        baseline = top - height
+        largest = max(values) or 1
+        for index, (category, value) in enumerate(zip(categories, values, strict=True)):
+            left = x + index * (bar_width + gap)
+            bar_height = height * value / largest
+            self.commands.append(
+                f"0.48 0.12 0.17 rg {left} {baseline} {bar_width} {bar_height} re f"
+            )
+            self.commands.append("0 0 0 rg")
+            self.commands.append(
+                f"BT /F1 9 Tf {left + 6} {baseline - 12} Td ({_escape(category)}) Tj ET"
+            )
+            if labels:
+                self.commands.append(
+                    f"BT /F1 9 Tf {left + 8} {baseline + bar_height + 4} Td "
+                    f"({_escape(f'{value:,.0f}')}) Tj ET"
+                )
+        self.cursor = baseline - 34
+        return self
+
 
 def build_pdf(pages: list[Page]) -> bytes:
     objects: list[bytes] = []

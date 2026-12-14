@@ -28,6 +28,8 @@ from pe_analyst.core.config import Settings
 from pe_analyst.core.logging import get_logger
 from pe_analyst.db.models import DocumentModel
 from pe_analyst.db.session import SessionFactory
+from pe_analyst.evidence.adjustments import build_bridges
+from pe_analyst.evidence.bridge import has_bridges, save_bridges
 from pe_analyst.evidence.builder import build_facts
 from pe_analyst.evidence.reconciliation import reconcile_deals
 from pe_analyst.evidence.repository import FactRepository
@@ -243,6 +245,11 @@ def _process_document(
         fact_count = 0
         if not facts.has_facts(document.id):
             fact_count = facts.save(document, built.facts, processor.version)
+        # Management EBITDA bridges and their adjustments (Phase 6).
+        session.flush()
+        adjustment_count = 0
+        if not has_bridges(session, document.id):
+            adjustment_count = save_bridges(session, document, build_bridges(output.extraction))
         session.flush()
         reconcile_deals(session, {document.deal_room_id})
         ActivityRepository(session).record_for(
@@ -253,6 +260,7 @@ def _process_document(
                 "pages": output.page_count,
                 "warnings": len(report.warnings),
                 "facts": fact_count,
+                "adjustments": adjustment_count,
             },
         )
         session.commit()

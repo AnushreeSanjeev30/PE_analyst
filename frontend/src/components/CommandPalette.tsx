@@ -14,10 +14,11 @@ interface Item {
 }
 
 const PAGES: Item[] = [
+  { id: "p-overview", group: "Pages", label: "Overview", hint: "Dashboard", to: "/overview" },
   { id: "p-deals", group: "Pages", label: "Deals", hint: "Pipeline", to: "/deals" },
   { id: "p-docs", group: "Pages", label: "Documents", hint: "Library and uploads", to: "/documents" },
-  { id: "p-new", group: "Pages", label: "New analysis", to: "/analysis/new" },
-  { id: "p-analyses", group: "Pages", label: "Analyses", hint: "Saved runs", to: "/analyses" },
+  { id: "p-analyses", group: "Pages", label: "Valuation runs", hint: "LBO / DCF", to: "/analyses" },
+  { id: "p-new", group: "Pages", label: "New valuation run", to: "/analysis/new" },
   { id: "p-sens", group: "Pages", label: "Sensitivity explorer", to: "/sensitivity" },
 ];
 

@@ -2,18 +2,15 @@
 // Every figure shows its source; nothing is accepted, corrected or resolved without the
 // analyst, and corrections and resolutions need a reason.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Layout } from "../components/Layout";
-import { PdfPageLink } from "../components/PdfPageLink";
+import { PdfPageLink } from "../PdfPageLink";
 import {
   extractErrorMessage,
-  getDealRoom,
   listDealFacts,
   listDiscrepancies,
   reconcileDeal,
   resolveDiscrepancy,
   reviewFact,
-} from "../lib/api";
+} from "../../lib/api";
 import {
   STATUS_TONE,
   asWritten,
@@ -21,19 +18,18 @@ import {
   classificationLabel,
   formatMillions,
   locatorText,
-} from "../lib/evidence";
+} from "../../lib/evidence";
 import type {
-  DealRoomDetail,
   Discrepancy,
   DiscrepancyResolution,
   Fact,
   FactStatus,
   ReconcileSummary,
-} from "../lib/types";
+} from "../../lib/types";
 
-type Tab = "figures" | "discrepancies";
+type View = "figures" | "discrepancies";
 
-function Source({ fact }: { fact: Fact }) {
+export function Source({ fact }: { fact: Fact }) {
   const where = locatorText(fact.locator);
   return (
     <span className="text-xs">
@@ -467,28 +463,28 @@ function DiscrepanciesTab({
 }
 
 // ---------------------------------------------------------------------------
-// Page
+// Panel
 // ---------------------------------------------------------------------------
 
-export function DealEvidencePage() {
-  const { dealId } = useParams<{ dealId: string }>();
-  const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "discrepancies" ? "discrepancies" : "figures";
-  const [deal, setDeal] = useState<DealRoomDetail | null>(null);
+/** The deal's figures (review gate) and the disagreements between its documents. */
+export function FiguresPanel({
+  dealId,
+  initialView = "figures",
+  onChange,
+}: {
+  dealId: string;
+  initialView?: View;
+  onChange?: () => void;
+}) {
+  const [view, setView] = useState<View>(initialView);
   const [facts, setFacts] = useState<Fact[] | null>(null);
   const [discrepancies, setDiscrepancies] = useState<Discrepancy[]>([]);
   const [summary, setSummary] = useState<ReconcileSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
-    if (!dealId) return;
+  const load = useCallback(async () => {
     try {
-      const [room, allFacts, found] = await Promise.all([
-        getDealRoom(dealId),
-        listDealFacts(dealId),
-        listDiscrepancies(dealId),
-      ]);
-      setDeal(room);
+      const [allFacts, found] = await Promise.all([listDealFacts(dealId), listDiscrepancies(dealId)]);
       setFacts(allFacts);
       setDiscrepancies(found);
       setError(null);
@@ -497,13 +493,17 @@ export function DealEvidencePage() {
     }
   }, [dealId]);
 
+  const reload = useCallback(async () => {
+    await load();
+    onChange?.();
+  }, [load, onChange]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load on mount / deal change
-    reload();
-  }, [reload]);
+    load();
+  }, [load]);
 
   async function rerun() {
-    if (!dealId) return;
     try {
       setSummary(await reconcileDeal(dealId));
       await reload();
@@ -516,19 +516,9 @@ export function DealEvidencePage() {
   const pending = (facts ?? []).filter((f) => f.status === "pending").length;
 
   return (
-    <Layout>
-      <div className="max-w-7xl space-y-5 pb-16">
-        <div>
-          <Link to={`/deals/${dealId}`} className="link text-sm">
-            &larr; {deal?.name ?? "Deal"}
-          </Link>
-          <h1 className="page-title mt-3">Figures and discrepancies</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Every figure read from this deal's documents, with its source. Review them before relying on them.
-          </p>
-        </div>
-        {error && <p className="text-sm text-[var(--status-critical-fg)]">{error}</p>}
-        <div role="tablist" aria-label="View" className="flex gap-1 border-b border-[var(--border-hairline)]">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Figures view" className="inline-flex rounded border border-[var(--border-hairline)] p-0.5">
           {(
             [
               ["figures", "Figures to review", pending],
@@ -539,23 +529,27 @@ export function DealEvidencePage() {
               key={value}
               type="button"
               role="tab"
-              aria-selected={tab === value}
-              onClick={() => setParams(value === "figures" ? {} : { tab: value })}
-              className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm ${tab === value ? "border-[var(--accent-text)] text-[var(--text-primary)]" : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+              className={`flex items-center gap-2 rounded px-3 py-1 text-sm ${view === value ? "bg-[var(--accent-soft)] text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
             >
               {label}
               <span className="mono text-xs text-[var(--text-muted)]">{count}</span>
             </button>
           ))}
         </div>
-        {facts === null && !error ? (
-          <p className="text-sm text-[var(--text-muted)]">Loading...</p>
-        ) : tab === "figures" ? (
-          <FiguresTab facts={facts ?? []} reload={reload} />
-        ) : (
-          <DiscrepanciesTab items={discrepancies} summary={summary} reload={reload} rerun={rerun} />
-        )}
+        <p className="text-xs text-[var(--text-muted)]">
+          Every figure read from this deal's documents, with its source. Review before relying on it.
+        </p>
       </div>
-    </Layout>
+      {error && <p className="text-sm text-[var(--status-critical-fg)]">{error}</p>}
+      {facts === null && !error ? (
+        <p className="text-sm text-[var(--text-muted)]">Loading...</p>
+      ) : view === "figures" ? (
+        <FiguresTab facts={facts ?? []} reload={reload} />
+      ) : (
+        <DiscrepanciesTab items={discrepancies} summary={summary} reload={reload} rerun={rerun} />
+      )}
+    </div>
   );
 }

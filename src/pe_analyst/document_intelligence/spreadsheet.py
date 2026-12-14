@@ -34,6 +34,7 @@ from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any, Literal
 
+from .charts import xlsx_charts
 from .extraction import (
     Cell,
     ColumnHeader,
@@ -629,9 +630,17 @@ def _assemble(
 
 def read_xlsx(path: Path, document_id: str, file_name: str, version: str) -> SpreadsheetResult:
     sheets, named, notes = _read_xlsx(path)
-    return _assemble(
+    result = _assemble(
         document_id, file_name, "xlsx", "xlsx", version, "xlsx_cell", sheets, named, notes
     )
+    # Native charts: their series are read from the cells they reference.
+    cells = {sheet.name: {k: v.value for k, v in sheet.cells.items()} for sheet in sheets}
+    charts, chart_notes = xlsx_charts(path, cells)
+    if charts or chart_notes:
+        result.document = result.document.model_copy(
+            update={"charts": charts, "warnings": [*result.document.warnings, *chart_notes]}
+        )
+    return result
 
 
 def read_xls(path: Path, document_id: str, file_name: str, version: str) -> SpreadsheetResult:

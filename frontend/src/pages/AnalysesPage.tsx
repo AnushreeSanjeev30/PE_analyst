@@ -71,9 +71,10 @@ export function AnalysesPage() {
       <div className="max-w-5xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="page-title">Analyses</h1>
+            <div className="eyebrow">Valuation</div>
+            <h1 className="page-title mt-1">LBO / DCF runs</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Every analysis you run is saved here with its full report, so you can reopen it without re-running it.
+              Every valuation run is saved here with its full report, so you can reopen it without re-running it.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -86,11 +87,11 @@ export function AnalysesPage() {
             >
               Compare selected
             </button>
-            <Link
-              to="/analysis/new"
-              className="btn btn-primary"
-            >
-              New analysis
+            <Link to="/sensitivity" className="btn btn-secondary">
+              Sensitivity
+            </Link>
+            <Link to="/analysis/new" className="btn btn-primary">
+              New run
             </Link>
           </div>
         </div>
