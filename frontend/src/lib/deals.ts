@@ -59,7 +59,40 @@ export function describeActivity(verb: string, details: Record<string, unknown> 
       return `reopened a discrepancy on ${String(d.metric ?? "").replace(/_/g, " ")} ${String(d.period ?? "")}`;
     case "discrepancy.resolved":
       return `resolved the discrepancy on ${String(d.metric ?? "").replace(/_/g, " ")} ${String(d.period ?? "")}`;
+    case "adjustment.accept":
+    case "adjustment.accepted":
+      return `accepted an EBITDA adjustment${d.item ? ` (${String(d.item)})` : ""}`;
+    case "adjustment.adjust":
+    case "adjustment.adjusted":
+      return `changed the amount of an EBITDA adjustment${d.item ? ` (${String(d.item)})` : ""}`;
+    case "adjustment.reject":
+    case "adjustment.rejected":
+      return `rejected an EBITDA adjustment${d.item ? ` (${String(d.item)})` : ""}`;
+    case "adjustment.add":
+    case "adjustment.added":
+      return `added a diligence adjustment${d.item ? ` (${String(d.item)})` : ""}`;
+    case "adjustment.recategorize":
+    case "adjustment.recategorized":
+      return "recategorized an EBITDA adjustment";
+    case "red_flag.confirmed":
+      return `confirmed a red flag${d.title ? `: ${String(d.title)}` : ""}`;
+    case "red_flag.dismissed":
+      return `dismissed a red flag${d.title ? `: ${String(d.title)}` : ""}`;
+    case "red_flag.open":
+    case "red_flag.reopened":
+      return "reopened a red flag";
+    case "questions.generated":
+      return `drafted ${String(d.created ?? "")} questions for management`.replace("  ", " ");
+    case "question.created":
+      return "added a question for management";
+    case "question.updated":
+      return "edited a question for management";
+    case "question.answered":
+      return "recorded management's answer to a question";
     default:
+      if (verb.startsWith("adjustment.")) return "reviewed an EBITDA adjustment";
+      if (verb.startsWith("red_flag.")) return "reviewed a red flag";
+      if (verb.startsWith("question.")) return "updated a question for management";
       return verb.replace(/[._]/g, " ");
   }
 }

@@ -19,6 +19,7 @@ export function asWritten(fact: Fact): string {
 export function locatorText(locator: SourceLocator): string {
   if (locator.kind === "pdf_page") return `p.${locator.page}`;
   if (locator.kind === "sheet_range") return `${locator.sheet}!${locator.range}`;
+  if (locator.kind === "slide") return `slide ${locator.slide}`;
   return `frame ${locator.frame}`;
 }
 
@@ -38,4 +39,14 @@ export function classificationLabel(fact: Fact): string {
 export function basisText(fact: Fact): string {
   if (!fact.basis) return "basis not stated";
   return fact.basis_source === "document_type" ? `${fact.basis} (from document type)` : fact.basis;
+}
+
+/** Any locator the server sends as plain JSON (bridges, flags, questions). */
+export function looseLocatorText(locator: Record<string, unknown> | null | undefined): string {
+  if (!locator) return "";
+  if (locator.kind === "pdf_page") return `p.${String(locator.page)}`;
+  if (locator.kind === "sheet_range") return `${String(locator.sheet)}!${String(locator.range)}`;
+  if (locator.kind === "slide") return `slide ${String(locator.slide)}`;
+  if (locator.kind === "image_region") return `frame ${String(locator.frame)}`;
+  return "";
 }

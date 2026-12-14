@@ -11,8 +11,12 @@ Every element carries a ``SourceLocator`` saying exactly where it came from:
 * ``sheet_range``: worksheet and A1 range;
 * ``image_region``: frame of an image file (1 for single images) and a bounding box in pixels.
 
-Adding a format later (slides, chart regions) means adding a locator kind and a processor, not
-changing consumers that dispatch on ``kind``.
+* ``slide``: slide number of a presentation, the shape it came from, and its box in points.
+
+Charts are their own element (``Chart``): the categories and series a chart plots, where they
+were read from (the chart's embedded data, the cells it references, or values printed on it),
+and the chart's own locator. A chart whose values could not be read is still recorded, with
+``values_from = "not_read"``, so its existence is never lost and no value is invented.
 """
 
 from __future__ import annotations
@@ -25,7 +29,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from pe_analyst.core.config import Settings
 
-ExtractionMethod = Literal["pdf_text", "pdf_table", "ocr", "xlsx_cell", "xls_cell", "csv_cell"]
+ExtractionMethod = Literal[
+    "pdf_text",
+    "pdf_table",
+    "ocr",
+    "xlsx_cell",
+    "xls_cell",
+    "csv_cell",
+    "pptx_text",
+    "pptx_table",
+    "pptx_chart",
+    "xlsx_chart",
+    "pdf_chart",
+]
 
 
 class BoundingBox(BaseModel):
@@ -66,8 +82,19 @@ class ImageRegionLocator(BaseModel):
     bbox: BoundingBox | None = None
 
 
+class SlideLocator(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["slide"] = "slide"
+    slide: int = Field(ge=1)
+    # The shape's name in the presentation ("Chart 3", "Table 2"); "notes" for speaker notes.
+    shape: str | None = None
+    bbox: BoundingBox | None = None
+
+
 SourceLocator = Annotated[
-    PdfPageLocator | SheetRangeLocator | ImageRegionLocator, Field(discriminator="kind")
+    PdfPageLocator | SheetRangeLocator | ImageRegionLocator | SlideLocator,
+    Field(discriminator="kind"),
 ]
 
 
@@ -137,6 +164,36 @@ class Table(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
+class ChartSeries(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str | None = None
+    # One value per category; None where the chart has no value for it.
+    values: list[float | None]
+    # For spreadsheet charts: the cells the values come from ("'P&L'!$B$4:$E$4").
+    source_ref: str | None = None
+
+
+class Chart(BaseModel):
+    """A chart: what it plots, as read from the file. Never estimated from drawn shapes: a
+    chart's values come from its embedded data, the cells it references, or the numbers
+    printed on it, or they are not read at all."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    kind: Literal["bar", "column", "line", "pie", "area", "scatter", "other"]
+    title: str | None = None
+    locator: SourceLocator
+    method: ExtractionMethod
+    categories: list[str] = Field(default_factory=list)
+    series: list[ChartSeries] = Field(default_factory=list)
+    # embedded_data: the chart's own data (PowerPoint) or the cells it plots (Excel);
+    # data_labels: numbers printed on the chart (PDF); not_read: found, values not read.
+    values_from: Literal["embedded_data", "data_labels", "not_read"]
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
 class UnitHint(BaseModel):
     """A unit or currency the file states ("$ in thousands", a currency number format)."""
 
@@ -179,12 +236,13 @@ class ProcessedDocument(BaseModel):
 
     document_id: str
     file_name: str
-    format: Literal["pdf", "xlsx", "xls", "csv", "image"]
+    format: Literal["pdf", "xlsx", "xls", "csv", "image", "pptx"]
     processor: str
     processor_version: str
     page_count: int = 0
     text_blocks: list[TextBlock] = Field(default_factory=list)
     tables: list[Table] = Field(default_factory=list)
+    charts: list[Chart] = Field(default_factory=list)
     sheets: list[SheetInfo] = Field(default_factory=list)
     named_ranges: list[NamedRange] = Field(default_factory=list)
     unit_hints: list[UnitHint] = Field(default_factory=list)
@@ -238,6 +296,8 @@ def a1(row: int, column: int) -> str:
 __all__ = [
     "BoundingBox",
     "Cell",
+    "Chart",
+    "ChartSeries",
     "ColumnHeader",
     "ExtractionMethod",
     "ExtractionStore",
@@ -248,6 +308,7 @@ __all__ = [
     "ProcessedDocument",
     "SheetInfo",
     "SheetRangeLocator",
+    "SlideLocator",
     "SourceLocator",
     "Table",
     "TextBlock",

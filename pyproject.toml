@@ -46,6 +46,8 @@ dependencies = [
     # Spreadsheet ingestion: openpyxl for .xlsx/.xlsm (formulas and cached values), xlrd for
     # legacy .xls (values only).
     "openpyxl>=3.1,<4.0",
+    # PowerPoint ingestion: slide text, tables, native charts and speaker notes.
+    "python-pptx>=1.0,<2.0",
     "xlrd>=2.0,<3.0",
 ]
 
@@ -123,6 +125,6 @@ plugins = [
 # Neither library ships type information; their calls are confined to deals/export.py.
 [[tool.mypy.overrides]]
 module = [
-    "reportlab.*", "docx.*", "boto3.*", "botocore.*", "openpyxl.*", "xlrd.*", "pypdfium2.*",
+    "reportlab.*", "docx.*", "boto3.*", "botocore.*", "openpyxl.*", "pptx.*", "xlrd.*", "pypdfium2.*",
 ]
 ignore_missing_imports = true

@@ -19,8 +19,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .charts import pdf_charts
 from .extraction import (
     Cell,
+    Chart,
     OcrSummary,
     PdfPageLocator,
     ProcessedDocument,
@@ -32,6 +34,7 @@ from .models import (
     DocumentIntelligenceResult,
     ExtractedPage,
     ExtractedPDF,
+    ExtractedTable,
     SourceReference,
 )
 from .ocr import (
@@ -43,6 +46,7 @@ from .ocr import (
     tesseract_available,
     tesseract_version,
 )
+from .presentation import PresentationError, read_pptx
 from .service import DocumentIntelligenceService
 from .spreadsheet import SpreadsheetError, SpreadsheetResult, read_csv, read_xls, read_xlsx
 from .structure import parse_cell_number
@@ -225,9 +229,21 @@ def _ocr_warnings(ocr_pages: dict[int, OcrPage]) -> list[str]:
     return warnings
 
 
+def _chart_warnings(charts: list[Chart]) -> list[str]:
+    unread = sorted(
+        {chart.locator.page for chart in charts if chart.values_from == "not_read"}  # type: ignore[union-attr]
+    )
+    if not unread:
+        return []
+    return [
+        f"Charts on pages {', '.join(map(str, unread))} print no values; their values were not "
+        "read (they are never estimated from the drawing)."
+    ]
+
+
 class PdfProcessor(DocumentProcessor):
     name = "pdf"
-    version = "1.2"
+    version = "1.3"
     media_type = "application/pdf"
     extensions = (".pdf",)
 
@@ -277,8 +293,17 @@ class PdfProcessor(DocumentProcessor):
         extraction = pdf_extraction(
             pdf, document_id, file_name, self.name, self.version, ocr_pages
         )
+        charts = [
+            chart
+            for number, found in sorted(pdf_charts(path).items())
+            if number not in ocr_pages
+            for chart in found
+        ]
         extraction = extraction.model_copy(
-            update={"warnings": [*_ocr_warnings(ocr_pages), *extra_warnings]}
+            update={
+                "charts": charts,
+                "warnings": [*_ocr_warnings(ocr_pages), *extra_warnings, *_chart_warnings(charts)],
+            }
         )
         return ProcessorOutput(
             result=result,
@@ -441,8 +466,61 @@ class CsvProcessor(DocumentProcessor):
         return _spreadsheet_output(read, file_name)
 
 
+# ---------------------------------------------------------------------------
+# Presentations
+# ---------------------------------------------------------------------------
+
+
+class PptxProcessor(DocumentProcessor):
+    """Slides are read like pages: the narrative report cites slide numbers as page numbers."""
+
+    name = "pptx"
+    version = "1.0"
+    media_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    extensions = (".pptx",)
+
+    def sniff(self, head: bytes) -> bool:
+        return head[:4] == b"PK\x03\x04"
+
+    def process(self, path: Path, file_name: str, document_id: str) -> ProcessorOutput:
+        try:
+            read = read_pptx(path, document_id, file_name, self.version)
+        except PresentationError as error:
+            raise ProcessingError(str(error)) from error
+        pdf_like = ExtractedPDF(
+            path,
+            read.document.page_count,
+            [
+                ExtractedPage(
+                    number,
+                    text,
+                    [ExtractedTable(number, read.table_rows[number])]
+                    if number in read.table_rows
+                    else [],
+                )
+                for number, text in read.pages
+            ],
+        )
+        result = DocumentIntelligenceService().interpret(pdf_like)
+        result.file_name = file_name
+        for item in result.industry_evidence:
+            item["source"] = file_name
+        result.warnings = [
+            "Page numbers in this report are slide numbers.",
+            *read.document.warnings,
+            *result.warnings,
+        ]
+        return ProcessorOutput(
+            result=result,
+            page_count=read.document.page_count,
+            extraction=read.document,
+            pages=read.pages,
+        )
+
+
 PROCESSORS: tuple[DocumentProcessor, ...] = (
     PdfProcessor(),
+    PptxProcessor(),
     XlsxProcessor(),
     XlsProcessor(),
     CsvProcessor(),
@@ -478,6 +556,7 @@ __all__ = [
     "DocumentProcessor",
     "ImageProcessor",
     "PdfProcessor",
+    "PptxProcessor",
     "ProcessingError",
     "ProcessorOutput",
     "XlsProcessor",

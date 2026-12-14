@@ -370,6 +370,171 @@ class DiscrepancyModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class EbitdaBridgeModel(Base):
+    """A management bridge from reported to adjusted EBITDA, as one document states it for one
+    period: its first line (reported EBITDA) and last line (adjusted EBITDA), as written.
+    Never modified; the adjustments between them are ``ebitda_adjustments``."""
+
+    __tablename__ = "ebitda_bridges"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    document_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    period_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    fiscal_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    start_label: Mapped[str] = mapped_column(String(512), nullable=False)
+    start_value: Mapped[float] = mapped_column(Float, nullable=False)
+    end_label: Mapped[str] = mapped_column(String(512), nullable=False)
+    end_value: Mapped[float] = mapped_column(Float, nullable=False)
+    scale: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    locator: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    table_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class EbitdaAdjustmentModel(Base):
+    """One management adjustment (add-back or deduction) in a bridge, as written. Never
+    modified: the analyst's view is ``adjustment_decisions``."""
+
+    __tablename__ = "ebitda_adjustments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    document_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    bridge_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("ebitda_bridges.id", ondelete="CASCADE"), nullable=False,
+        index=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(512), nullable=False)
+    # The label normalized: how the same adjustment is matched across documents.
+    item_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    # As written, in the document's own scale and sign (add-backs positive).
+    reported_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    raw_text: Mapped[str] = mapped_column(String(128), nullable=False)
+    scale: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # In single currency units; NULL when the document states no unit.
+    value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    period_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    fiscal_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # From the label, by rule (evidence.adjustments); the analyst may recategorize.
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    locator: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AdjustmentDecisionModel(Base):
+    """The analyst's view of one adjustment item in a deal's bridge for one period.
+    Append-only: the latest decision for (deal, period, item) is current; earlier ones stay as
+    the record. ``add`` creates an analyst adjustment management did not make."""
+
+    __tablename__ = "adjustment_decisions"
+    __table_args__ = (
+        Index("ix_adjustment_decisions_deal_period", "deal_room_id", "period_label"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    deal_room_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("deal_rooms.id", ondelete="CASCADE"), nullable=False
+    )
+    period_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    item_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    # accept | adjust | reject | add | recategorize
+    action: Mapped[str] = mapped_column(String(16), nullable=False)
+    # For adjust and add: the amount the analyst accepts, in single currency units.
+    amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+    label: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class RedFlagReviewModel(Base):
+    """An analyst's disposition of a red flag (flags themselves are recomputed from the data
+    on every read). Append-only; the latest review for a flag's signature is current."""
+
+    __tablename__ = "red_flag_reviews"
+    __table_args__ = (Index("ix_red_flag_reviews_deal_signature", "deal_room_id", "signature"),)
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    deal_room_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("deal_rooms.id", ondelete="CASCADE"), nullable=False
+    )
+    signature: Mapped[str] = mapped_column(String(64), nullable=False)
+    code: Mapped[str] = mapped_column(String(48), nullable=False)
+    # open | confirmed | dismissed
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ManagementQuestionModel(Base):
+    """A question for management, generated from evidence (a discrepancy, red flag or
+    adjustment) or written by an analyst. Generation never overwrites an existing question;
+    ``generated_text`` keeps the wording as first generated."""
+
+    __tablename__ = "management_questions"
+    __table_args__ = (
+        Index("uq_management_questions_deal_signature", "deal_room_id", "signature", unique=True),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    deal_room_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("deal_rooms.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Identifies the evidence it came from; NULL for analyst-written questions.
+    signature: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # discrepancy | red_flag | adjustment | manual
+    source_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_ref: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    topic: Mapped[str] = mapped_column(String(32), nullable=False)
+    # high | medium | low
+    priority: Mapped[str] = mapped_column(String(8), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    generated_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # [{"document_name", "document_id", "locator", "excerpt"}]: what the question rests on.
+    evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    # draft | ready | sent | answered | closed | dismissed
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+
+
 class VectorChunkModel(Base):
     __tablename__ = "vector_chunks"
     __table_args__ = (Index("ix_vector_chunks_document_id", "document_id"),)
@@ -384,6 +549,7 @@ class VectorChunkModel(Base):
 __all__ = [
     "EMBEDDING_DIMENSION",
     "ActivityEventModel",
+    "AdjustmentDecisionModel",
     "AuditLogModel",
     "OrganizationMemberModel",
     "OrganizationModel",
@@ -392,9 +558,13 @@ __all__ = [
     "DealRoomModel",
     "DiscrepancyModel",
     "DocumentModel",
+    "EbitdaAdjustmentModel",
+    "EbitdaBridgeModel",
     "FactReviewModel",
     "FinancialFactModel",
     "JobModel",
+    "ManagementQuestionModel",
+    "RedFlagReviewModel",
     "UserModel",
     "VectorChunkModel",
 ]

@@ -15,6 +15,10 @@ Pure and deterministic: the same extraction always yields the same facts. For ea
 * **Rows** whose label is a known metric (``evidence.metrics``) become facts; others stay in
   the extraction only. Cells with no number (a formula never calculated) yield no fact.
   Cells in hidden rows or sheets are kept, at half confidence.
+* **Charts** with period categories become facts too, when the series (or, for a one-series
+  chart, its title) names a known metric: "Revenue ($m)" over FY2022-FY2024. Values come only
+  from the chart's data or its printed labels (``document_intelligence.charts``); a figure
+  already read from a table or cell is not repeated.
 * **Calculated facts**: EBITDA (operating income + D&A) and gross profit (revenue - cost of
   sales), only when the document does not report them itself, with links to their inputs.
 """
@@ -27,8 +31,10 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from pe_analyst.document_intelligence.charts import chart_point_cells
 from pe_analyst.document_intelligence.extraction import (
     Cell,
+    Chart,
     ColumnHeader,
     ProcessedDocument,
     Table,
@@ -86,6 +92,8 @@ def _place(locator: Any) -> tuple[str, Any]:
         return ("page", locator.page)
     if locator.kind == "image_region":
         return ("frame", locator.frame)
+    if locator.kind == "slide":
+        return ("slide", locator.slide)
     return ("sheet", locator.sheet)
 
 
@@ -102,14 +110,18 @@ def _last_row(range_ref: str) -> int:
 def _unit_for(table: Table, document: ProcessedDocument) -> UnitHint | None:
     """The stated unit nearest above (or inside) the table, on its page or sheet."""
 
-    place = _place(table.locator)
+    return _unit_near(table.locator, document)
+
+
+def _unit_near(locator: Any, document: ProcessedDocument) -> UnitHint | None:
+    place = _place(locator)
     hints = [hint for hint in _all_unit_hints(document) if _place(hint.locator) == place]
     stated = [hint for hint in hints if "number format" not in hint.text and hint.scale]
     if not stated:
         return None
     if place[0] != "sheet":
         return stated[0]
-    table_end = _last_row(table.locator.range)  # type: ignore[union-attr]
+    table_end = _last_row(locator.range)
     above = [h for h in stated if _first_row(h.locator.range) <= table_end]  # type: ignore[union-attr]
     if not above:
         return None
@@ -267,6 +279,9 @@ def build_facts(document: ProcessedDocument, document_type: str | None) -> Build
                     )
                 )
 
+    for chart in document.charts:
+        result.facts.extend(_chart_facts(chart, document, document_type, seen))
+
     result.facts.extend(_derive(result.facts))
     if unitless_tables:
         result.notes.append(
@@ -274,6 +289,85 @@ def build_facts(document: ProcessedDocument, document_type: str | None) -> Build
             "numbers and no normalized value until a unit is confirmed."
         )
     return result
+
+
+_UNIT_SUFFIX = re.compile(
+    r"\s*[(\[][^()\[\]]*[)\]]\s*$|\s*[-,:]\s*[$€£]?\s*(?:m|mn|k|bn|000s?)\s*$", re.I
+)
+
+
+def _metric_of_title(title: str | None) -> str | None:
+    """A chart title as a metric: "Revenue ($m)" -> revenue. The whole title must name it."""
+
+    if not title:
+        return None
+    return metric_for(title) or metric_for(_UNIT_SUFFIX.sub("", title))
+
+
+def _chart_facts(
+    chart: Chart,
+    document: ProcessedDocument,
+    document_type: str | None,
+    seen: set[tuple[str, str, float]],
+) -> list[FactDraft]:
+    if chart.values_from == "not_read" or not chart.categories:
+        return []
+    periods = [detect_period(category) for category in chart.categories]
+    if not any(periods):
+        return []
+    stated = detect_units(chart.title) if chart.title else None
+    unit = stated or _unit_near(chart.locator, document)
+    scale = unit.scale if unit else None
+    currency = unit.currency if unit else None
+    title_metric = _metric_of_title(chart.title)
+    facts: list[FactDraft] = []
+    for series in chart.series:
+        metric = (metric_for(series.name) if series.name else None) or (
+            title_metric if len(chart.series) == 1 else None
+        )
+        if metric is None:
+            continue
+        cells = chart_point_cells(series)
+        for index, (period, number) in enumerate(zip(periods, series.values, strict=False)):
+            if period is None or number is None:
+                continue
+            key = (metric, period.label, number)
+            if key in seen:
+                continue
+            seen.add(key)
+            basis, basis_source = period.basis, "header" if period.basis else None
+            if (
+                basis is None
+                and document_type in ACTUAL_DOCUMENT_TYPES
+                and period.period_type == "FY"
+            ):
+                basis, basis_source = "actual", "document_type"
+            magnitude = abs(number) if metric in EXPENSE_METRICS else number
+            point = cells[index] if index < len(cells) else None
+            locator = point if point is not None else chart.locator
+            facts.append(
+                FactDraft(
+                    id=str(uuid4()),
+                    metric=metric,
+                    raw_label=series.name or chart.title or metric,
+                    reported_value=number,
+                    raw_text=f"{chart.categories[index]}: {number:g}",
+                    scale=scale,
+                    value=magnitude * SCALE_FACTOR[scale] if scale else None,
+                    currency=currency,
+                    period_label=period.label,
+                    period_type=period.period_type or "FY",
+                    fiscal_year=_fiscal_year(period.label),
+                    basis=basis,
+                    basis_source=basis_source,
+                    locator=locator.model_dump(),
+                    table_id=chart.id,
+                    method=chart.method,
+                    classification="reported",
+                    confidence=chart.confidence,
+                )
+            )
+    return facts
 
 
 def _derive(facts: list[FactDraft]) -> list[FactDraft]:

@@ -1,18 +1,25 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AnalysesPage } from "./pages/AnalysesPage";
 import { ComparePage } from "./pages/ComparePage";
-import { DealDetailPage } from "./pages/DealDetailPage";
-import { DealEvidencePage } from "./pages/DealEvidencePage";
+import { DealWorkspacePage } from "./pages/DealWorkspacePage";
 import { DealsPage } from "./pages/DealsPage";
 import { DealReportPage } from "./pages/DealReportPage";
 import { DocumentDetailPage } from "./pages/DocumentDetailPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewAnalysisPage } from "./pages/NewAnalysisPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SensitivityPage } from "./pages/SensitivityPage";
+
+/** The figures page became a tab of the deal workspace; keep old links working. */
+function EvidenceRedirect() {
+  const { dealId } = useParams<{ dealId: string }>();
+  const tab = new URLSearchParams(window.location.search).get("tab") === "discrepancies" ? "discrepancies" : "figures";
+  return <Navigate to={`/deals/${dealId}?tab=${tab}`} replace />;
+}
 
 function App() {
   return (
@@ -20,6 +27,14 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/overview"
+          element={
+            <ProtectedRoute>
+              <OverviewPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/documents"
           element={
@@ -64,17 +79,13 @@ function App() {
           path="/deals/:dealId"
           element={
             <ProtectedRoute>
-              <DealDetailPage />
+              <DealWorkspacePage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/deals/:dealId/evidence"
-          element={
-            <ProtectedRoute>
-              <DealEvidencePage />
-            </ProtectedRoute>
-          }
+          element={<EvidenceRedirect />}
         />
         <Route
           path="/analyses/compare"
@@ -101,8 +112,8 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/documents" replace />} />
-        <Route path="*" element={<Navigate to="/documents" replace />} />
+        <Route path="/" element={<Navigate to="/overview" replace />} />
+        <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>
     </AuthProvider>
   );

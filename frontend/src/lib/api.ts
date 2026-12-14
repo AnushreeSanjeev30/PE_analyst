@@ -171,7 +171,7 @@ export async function checkHealth(): Promise<boolean> {
 }
 
 /** File types the server processes; the server checks content, this only filters the picker. */
-export const ACCEPTED_DOCUMENT_TYPES = ".pdf,.xlsx,.xlsm,.xls,.csv,.png,.jpg,.jpeg,.tif,.tiff";
+export const ACCEPTED_DOCUMENT_TYPES = ".pdf,.xlsx,.xlsm,.xls,.csv,.pptx,.png,.jpg,.jpeg,.tif,.tiff";
 
 /**
  * Uploads a document and waits until it is processed. Pass dealRoomId to file it in a deal,

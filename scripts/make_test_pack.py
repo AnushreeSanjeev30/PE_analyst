@@ -12,6 +12,9 @@ Deliberate inconsistencies, for the reconciliation and QoE phases:
 * Adjusted EBITDA add-backs: the CIM lists four (total 45); the standalone management schedule
   lists five (adds 8 of consulting costs, total 53).
 * Units: the PDFs report $ millions, the workbook $ thousands, the supplier CSV EUR thousands.
+* Charts: the management presentation plots revenue and EBITDA in a native chart (read from
+  its embedded data); the lender extract draws a revenue bar chart with printed values, and a
+  second one without values (recorded, never measured).
 """
 
 from __future__ import annotations
@@ -334,6 +337,75 @@ def scanned_covenant_letter_pdf() -> bytes:
     return buffer.getvalue()
 
 
+# ---------------------------------------------------------------------------
+# Presentations and charts
+# ---------------------------------------------------------------------------
+
+
+def management_presentation() -> bytes:
+    """A management deck: a native chart, a KPI table, speaker notes and a picture."""
+
+    from pptx import Presentation
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE
+    from pptx.util import Inches
+
+    deck = Presentation()
+    title = deck.slides.add_slide(deck.slide_layouts[0])
+    title.shapes.title.text = "Halden Precision Components"
+    title.placeholders[1].text = "Management presentation, Project Kestrel, April 2026"
+
+    performance = deck.slides.add_slide(deck.slide_layouts[5])
+    performance.shapes.title.text = "Financial performance ($ in millions)"
+    data = CategoryChartData()
+    data.categories = ["FY2022", "FY2023", "FY2024", "FY2025E"]
+    data.add_series("Revenue", (840, 905, 1050, 1140))
+    data.add_series("EBITDA", (162, 196, 220, 246))
+    performance.shapes.add_chart(
+        XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.8), Inches(1.6), Inches(8.4), Inches(4.6), data
+    )
+    performance.notes_slide.notes_text_frame.text = (
+        "FY2024 revenue includes the contract signed in January 2025, as in the CIM."
+    )
+
+    kpis = deck.slides.add_slide(deck.slide_layouts[5])
+    kpis.shapes.title.text = "Profitability ($ in millions)"
+    rows = [
+        ["", "FY2023", "FY2024"],
+        ["Gross profit", "362", "440"],
+        ["Capital expenditure", "(35)", "(40)"],
+    ]
+    table = kpis.shapes.add_table(3, 3, Inches(1), Inches(1.8), Inches(7), Inches(1.6)).table
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            table.cell(r, c).text = text
+
+    from PIL import Image
+
+    picture = io.BytesIO()
+    Image.new("RGB", (400, 240), (122, 31, 43)).save(picture, format="PNG")
+    picture.seek(0)
+    site = deck.slides.add_slide(deck.slide_layouts[5])
+    site.shapes.title.text = "The Leeds site"
+    site.shapes.add_picture(picture, Inches(1), Inches(1.8), Inches(5))
+
+    buffer = io.BytesIO()
+    deck.save(buffer)
+    return buffer.getvalue()
+
+
+def lender_extract_pdf() -> bytes:
+    """Two bar charts drawn as shapes: one prints its values, one does not."""
+
+    labelled = Page().text("Lender presentation extract", size=14).text(
+        "Revenue ($ in millions)", size=12
+    ).bar_chart(["FY2022", "FY2023", "FY2024"], [840, 905, 1000])
+    unlabelled = Page().text("Order backlog ($ in millions)", size=12).bar_chart(
+        ["FY2022", "FY2023", "FY2024"], [310, 340, 365], labels=False
+    )
+    return build_pdf([labelled, unlabelled])
+
+
 def renamed_zip() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
@@ -353,6 +425,8 @@ FILES = {
     "09_Photo_of_Debt_Schedule.png": debt_schedule_png,
     "11_Renamed_Zip_Not_A_PDF.pdf": renamed_zip,
     "12_Project_Kestrel_CIM_v2.pdf": lambda: cim(revised=True),
+    "13_Management_Presentation.pptx": management_presentation,
+    "14_Lender_Presentation_Charts.pdf": lender_extract_pdf,
 }
 
 

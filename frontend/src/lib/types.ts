@@ -832,7 +832,8 @@ export type FactStatus = "pending" | "accepted" | "corrected" | "rejected";
 export type SourceLocator =
   | { kind: "pdf_page"; page: number; bbox: Record<string, number | string> | null }
   | { kind: "sheet_range"; sheet: string; range: string }
-  | { kind: "image_region"; frame: number; bbox: Record<string, number | string> | null };
+  | { kind: "image_region"; frame: number; bbox: Record<string, number | string> | null }
+  | { kind: "slide"; slide: number; shape: string | null; cell: string | null };
 
 /** One extracted figure. Extraction fields never change; review fields show its current state. */
 export interface Fact {

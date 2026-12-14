@@ -36,6 +36,11 @@ _SQLITE_TABLES = (
     "financial_facts",
     "fact_reviews",
     "discrepancies",
+    "ebitda_bridges",
+    "ebitda_adjustments",
+    "adjustment_decisions",
+    "red_flag_reviews",
+    "management_questions",
 )
 
 
@@ -43,6 +48,7 @@ def _sqlite_engine() -> Engine:
     engine = create_engine(
         "sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
+
     Base.metadata.create_all(
         engine, tables=[Base.metadata.tables[name] for name in _SQLITE_TABLES]
     )

@@ -1,0 +1,715 @@
+{
+  "name": "Project Kestrel",
+  "_comment": "Written from what scripts/make_test_pack.py puts in each document, not from the system's output. OCR files (08, 09) are left out because they need Tesseract; the CIM v2 (12) is left out so v1's figures stay current.",
+  "documents": [
+    "01_Project_Kestrel_CIM.pdf",
+    "02_Halden_Audited_Accounts_FY2024.pdf",
+    "03_Management_Adjusted_EBITDA_Bridge.pdf",
+    "04_Halden_Financials_2022_2025.xlsx",
+    "05_Top_Customers_FY2024.csv",
+    "07_Halden_Budget_Legacy.xls",
+    "10_Copy_of_CIM.pdf",
+    "11_Renamed_Zip_Not_A_PDF.pdf",
+    "13_Management_Presentation.pptx",
+    "14_Lender_Presentation_Charts.pdf"
+  ],
+  "rejected": [
+    "11_Renamed_Zip_Not_A_PDF.pdf"
+  ],
+  "document_types": {
+    "01_Project_Kestrel_CIM.pdf": "cim",
+    "02_Halden_Audited_Accounts_FY2024.pdf": "audited_financials",
+    "03_Management_Adjusted_EBITDA_Bridge.pdf": "management_adjustment_schedule",
+    "05_Top_Customers_FY2024.csv": "customer_data",
+    "13_Management_Presentation.pptx": "management_presentation"
+  },
+  "facts": [
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1000,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "revenue",
+      "period": "FY2023",
+      "value": 905,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2024",
+      "value": 600,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2023",
+      "value": 543,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "ebit",
+      "period": "FY2024",
+      "value": 150,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "ebit",
+      "period": "FY2023",
+      "value": 128,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "interest_expense",
+      "period": "FY2024",
+      "value": -20,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "interest_expense",
+      "period": "FY2023",
+      "value": -22,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "net_income",
+      "period": "FY2024",
+      "value": 100,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "net_income",
+      "period": "FY2023",
+      "value": 80,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "inventory",
+      "period": "FY2024",
+      "value": 50,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "inventory",
+      "period": "FY2023",
+      "value": 46,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "current_assets",
+      "period": "FY2024",
+      "value": 200,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "current_assets",
+      "period": "FY2023",
+      "value": 182,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "total_assets",
+      "period": "FY2024",
+      "value": 1000,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "total_assets",
+      "period": "FY2023",
+      "value": 910,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "current_liabilities",
+      "period": "FY2024",
+      "value": 180,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "current_liabilities",
+      "period": "FY2023",
+      "value": 171,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "long_term_debt",
+      "period": "FY2024",
+      "value": 200,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "long_term_debt",
+      "period": "FY2023",
+      "value": 215,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "shareholders_equity",
+      "period": "FY2024",
+      "value": 400,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "shareholders_equity",
+      "period": "FY2023",
+      "value": 352,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "depreciation_amortization",
+      "period": "FY2024",
+      "value": 70,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "depreciation_amortization",
+      "period": "FY2023",
+      "value": 68,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "operating_cash_flow",
+      "period": "FY2024",
+      "value": 140,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "operating_cash_flow",
+      "period": "FY2023",
+      "value": 118,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "capital_expenditure",
+      "period": "FY2024",
+      "value": -40,
+      "scale": "millions"
+    },
+    {
+      "document": "02_Halden_Audited_Accounts_FY2024.pdf",
+      "metric": "capital_expenditure",
+      "period": "FY2023",
+      "value": -35,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "revenue",
+      "period": "FY2023",
+      "value": 905,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1050,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "revenue",
+      "period": "FY2025",
+      "value": 1140,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "gross_profit",
+      "period": "FY2023",
+      "value": 362,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "gross_profit",
+      "period": "FY2024",
+      "value": 440,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "gross_profit",
+      "period": "FY2025",
+      "value": 479,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "ebitda",
+      "period": "FY2023",
+      "value": 196,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "ebitda",
+      "period": "FY2024",
+      "value": 220,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "ebitda",
+      "period": "FY2025",
+      "value": 246,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "capital_expenditure",
+      "period": "FY2023",
+      "value": -35,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "capital_expenditure",
+      "period": "FY2024",
+      "value": -40,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "capital_expenditure",
+      "period": "FY2025",
+      "value": -48,
+      "scale": "millions"
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "metric": "adjusted_ebitda",
+      "period": "FY2024",
+      "value": 265,
+      "scale": "millions"
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "metric": "ebitda",
+      "period": "FY2024",
+      "value": 220,
+      "scale": "millions"
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "metric": "adjusted_ebitda",
+      "period": "FY2024",
+      "value": 273,
+      "scale": "millions"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "revenue",
+      "period": "FY2022",
+      "value": 840000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "revenue",
+      "period": "FY2023",
+      "value": 905000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1000000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "revenue",
+      "period": "FY2025",
+      "value": 1140000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2022",
+      "value": -512000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2023",
+      "value": -543000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2024",
+      "value": -600000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "cost_of_goods_sold",
+      "period": "FY2025",
+      "value": -661000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "gross_profit",
+      "period": "FY2022",
+      "value": 328000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "gross_profit",
+      "period": "FY2023",
+      "value": 362000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "gross_profit",
+      "period": "FY2024",
+      "value": 400000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "gross_profit",
+      "period": "FY2025",
+      "value": 479000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "operating_expenses",
+      "period": "FY2022",
+      "value": -166000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "operating_expenses",
+      "period": "FY2023",
+      "value": -181000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "operating_expenses",
+      "period": "FY2024",
+      "value": -190000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "operating_expenses",
+      "period": "FY2025",
+      "value": -203000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "ebitda",
+      "period": "FY2022",
+      "value": 162000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "ebitda",
+      "period": "FY2023",
+      "value": 181000,
+      "scale": "thousands"
+    },
+    {
+      "document": "04_Halden_Financials_2022_2025.xlsx",
+      "metric": "ebitda",
+      "period": "FY2024",
+      "value": 210000,
+      "scale": "thousands"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "revenue",
+      "period": "FY2025",
+      "value": 1140,
+      "scale": "millions"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1000,
+      "scale": "millions"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "ebitda",
+      "period": "FY2025",
+      "value": 246,
+      "scale": "millions"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "ebitda",
+      "period": "FY2024",
+      "value": 220,
+      "scale": "millions"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "capital_expenditure",
+      "period": "FY2025",
+      "value": -48,
+      "scale": "millions"
+    },
+    {
+      "document": "07_Halden_Budget_Legacy.xls",
+      "metric": "capital_expenditure",
+      "period": "FY2024",
+      "value": -40,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "revenue",
+      "period": "FY2022",
+      "value": 840,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "revenue",
+      "period": "FY2023",
+      "value": 905,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1050,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "revenue",
+      "period": "FY2025",
+      "value": 1140,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "ebitda",
+      "period": "FY2022",
+      "value": 162,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "ebitda",
+      "period": "FY2023",
+      "value": 196,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "ebitda",
+      "period": "FY2024",
+      "value": 220,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "ebitda",
+      "period": "FY2025",
+      "value": 246,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "gross_profit",
+      "period": "FY2023",
+      "value": 362,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "gross_profit",
+      "period": "FY2024",
+      "value": 440,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "capital_expenditure",
+      "period": "FY2023",
+      "value": -35,
+      "scale": "millions"
+    },
+    {
+      "document": "13_Management_Presentation.pptx",
+      "metric": "capital_expenditure",
+      "period": "FY2024",
+      "value": -40,
+      "scale": "millions"
+    },
+    {
+      "document": "14_Lender_Presentation_Charts.pdf",
+      "metric": "revenue",
+      "period": "FY2022",
+      "value": 840,
+      "scale": "millions"
+    },
+    {
+      "document": "14_Lender_Presentation_Charts.pdf",
+      "metric": "revenue",
+      "period": "FY2023",
+      "value": 905,
+      "scale": "millions"
+    },
+    {
+      "document": "14_Lender_Presentation_Charts.pdf",
+      "metric": "revenue",
+      "period": "FY2024",
+      "value": 1000,
+      "scale": "millions"
+    }
+  ],
+  "facts_complete_for": [
+    "02_Halden_Audited_Accounts_FY2024.pdf",
+    "03_Management_Adjusted_EBITDA_Bridge.pdf",
+    "13_Management_Presentation.pptx",
+    "14_Lender_Presentation_Charts.pdf"
+  ],
+  "discrepancies": [
+    {
+      "metric": "revenue",
+      "period": "FY2024"
+    },
+    {
+      "metric": "gross_profit",
+      "period": "FY2024"
+    },
+    {
+      "metric": "ebitda",
+      "period": "FY2024"
+    },
+    {
+      "metric": "ebitda",
+      "period": "FY2023"
+    },
+    {
+      "metric": "adjusted_ebitda",
+      "period": "FY2024"
+    }
+  ],
+  "adjustments": [
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "period": "FY2024",
+      "label": "Owner compensation normalisation",
+      "amount": 18
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "period": "FY2024",
+      "label": "One-off legal costs (customer dispute)",
+      "amount": 12
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "period": "FY2024",
+      "label": "Restructuring of the Leeds site",
+      "amount": 9
+    },
+    {
+      "document": "01_Project_Kestrel_CIM.pdf",
+      "period": "FY2024",
+      "label": "Related-party rent adjustment",
+      "amount": 6
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "period": "FY2024",
+      "label": "Owner compensation normalisation",
+      "amount": 18
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "period": "FY2024",
+      "label": "One-off legal costs (customer dispute)",
+      "amount": 12
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "period": "FY2024",
+      "label": "Restructuring of the Leeds site",
+      "amount": 9
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "period": "FY2024",
+      "label": "Related-party rent adjustment",
+      "amount": 6
+    },
+    {
+      "document": "03_Management_Adjusted_EBITDA_Bridge.pdf",
+      "period": "FY2024",
+      "label": "Strategy consulting (non-recurring)",
+      "amount": 8
+    }
+  ],
+  "flags": {
+    "expected": [
+      "adjustments_share",
+      "material_discrepancy",
+      "cash_conversion",
+      "related_party",
+      "adjustment_inconsistent",
+      "customer_concentration",
+      "capex_below_depreciation",
+      "spreadsheet_totals",
+      "hidden_content"
+    ],
+    "not_expected": [
+      "revenue_decline",
+      "margin_decline",
+      "leverage",
+      "audit_opinion",
+      "bridge_does_not_foot",
+      "projection_step_up",
+      "recurring_one_off"
+    ]
+  }
+}
